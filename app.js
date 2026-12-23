@@ -1,0 +1,81 @@
+'use strict';
+const {auth,root}=start27('youth');
+const $=i=>document.getElementById(i),WD='일월화수목금토',NF=30,pad2=n=>String(n).padStart(2,'0');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P={home:'M4 10.500 12 4l8 6.500V20h-5.500v-6h-5v6H4z',plan:'M4 6h16v14H4zM4 10.500h16M8.500 3.500V8M15.500 3.500V8',pic:'M3 7.500h4.500L9 5h6l1.500 2.500H21V19H3zM12 16.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7z',me:'M12 11.500a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.500 20.500c0-4 3.300-6 7.500-6s7.500 2 7.500 6',clock:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.500V12l3 2',pin:'M12 21s7-6 7-11.500A7 7 0 0 0 5 9.500C5 15 12 21 12 21zM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z',x:'M6 6l12 12M18 6 6 18',memo:'M5 4h14v16H5zM8.500 9h7M8.500 13h7',촬영팀:'M3 7h12v10H3zM15 10.500l6-3v9l-6-3',중계팀:'M6 4v16M12 4v16M18 4v16M3.500 9h5M9.500 15h5M15.500 7.500h5',사진팀:'M3 7.500h4.500L9 5h6l1.500 2.500H21V19H3zM12 16.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7z',편집팀:'M3 6h18v12H3zM3 10h18M9 10v8M15 6v4M12.500 13.500h5'},ic=n=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const TEAMS=['촬영팀','중계팀','사진팀','편집팀'],LV=['루키','프로듀서','디렉터'],VT=[['yes','참석'],['maybe','미정'],['no','불참']],ROLES=['캠 1','캠 2','비디오 믹서','OBS 송출','사진','편집'],ST={ok:'출석',late:'지각',no:'결석'};
+let TODAY='';const today=()=>{const d=new Date();TODAY=[d.getFullYear(),pad2(d.getMonth()+1),pad2(d.getDate())].join('-')};today();
+// phase: wait 여는 중, login 로그인 전, on 로그인됨
+let phase='wait',me=null,E=[],my={votes:{},att:{},sigs:{}},tab='home',atId=null,dlg=null,tt,ink=false,name='',pin='',step=0,busy=false,stuck=false;
+const dt=x=>{const[y,m,d]=x.split('-').map(Number);return new Date(y,m-1,d)},fd=x=>`${dt(x).getMonth()+1}월 ${dt(x).getDate()}일 ${WD[dt(x).getDay()]}요일`,next=()=>E.filter(e=>e.date>=TODAY),went=e=>['ok','late'].includes(my.att[e.id]);
+const mins=t=>{const[h,m]=(t||'0:0').split(':').map(Number);return h*60+m},hrs=e=>e.from&&e.to?Math.max(0,Math.min(8,Math.floor((mins(e.to)-mins(e.from))/30)/2)):0;
+const role=e=>ROLES.filter(r=>e.role?.[r]?.id===me.id).join(', '),lvn=()=>LV[me.lv-1]?me.lv:1;
+const still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+const say=t=>{const x=$('toast');clearTimeout(tt);if(x.matches(':popover-open'))x.hidePopover();x.textContent=t;x.showPopover();tt=setTimeout(()=>x.matches(':popover-open')&&x.hidePopover(),3000)};
+const FR=[];let fr=0;const paint=f=>{fr=f;const c=$('ln');if(!c)return;const k=Math.max(0,Math.min(NF-1,Math.round(f)));let b=-1;for(let d=0;d<NF&&b<0;d++)for(const j of[k-d,k+d])if(b<0&&FR[j]?.naturalWidth)b=j;if(b<0||c.dataset.f==b)return;c.dataset.f=b;c.getContext('2d').drawImage(FR[b],0,0,1600,750)};
+for(let i=0;i<NF;i++){const m=new Image;m.onload=()=>paint(fr);m.src=`img/f/${pad2(i)}.jpg`;FR.push(m)}
+const lens='<div class="lens"><canvas id="ln" width="1600" height="750" aria-hidden="true"></canvas></div>';
+const facts=e=>`<div class="fa"><div>${ic('clock')}${esc(e.from)} ~ ${esc(e.to)}</div><div>${ic('pin')}${esc(e.place||'장소 미정')}</div>${e.memo?`<div>${ic('memo')}<span style="white-space:pre-line">${esc(e.memo)}</span></div>`:''}</div>`;
+const vote=e=>`<div class="vt" role="group" aria-label="참석투표">${VT.map(([k,t])=>`<button data-v="${k}" data-e="${esc(e.id)}" aria-pressed="${my.votes[e.id]==k}">${t}</button>`).join('')}</div>`;
+const sign=e=>e.date==TODAY?my.sigs[e.id]?'<button class="bt" disabled>서명 완료</button>':`<button class="bt y" data-sign="${esc(e.id)}">서명하기</button>`:'';
+const V={
+ home(){const L=next();return lens+(L.length?`<div class="car" id="car">${L.map(e=>`<article aria-label="${esc(e.title)}"><span class="tag ${e.date==TODAY?'now':''}">${e.date==TODAY?'오늘 ':''}${fd(e.date)}</span><h1>${esc(e.title)}</h1>${facts(e)}<div class="mine">내 역할<b>${role(e)||'미정'}</b></div>${vote(e)}${sign(e)}</article>`).join('')}</div>${L.length>1?`<div class="dots">${L.slice(0,7).map((e,i)=>`<button data-dot="${i}" aria-label="${esc(e.title)}"><i></i></button>`).join('')}</div>`:''}`:'<div class="none"><h1>다음 일정 없음</h1></div>')},
+ plan(){return `<div class="pad"><h1>일정</h1><div style="height:14px"></div>${next().map(e=>{const v=my.votes[e.id];return `<button class="li" data-ev="${esc(e.id)}"><span class="dt"><b>${dt(e.date).getDate()}</b>${dt(e.date).getMonth()+1}월 ${WD[dt(e.date).getDay()]}</span><span><h3>${esc(e.title)}</h3><span class="m">${esc(e.from)} ${esc(e.place||'장소 미정')}</span></span><span class="st ${v?v=='no'?'n':'':'q'}">${v?VT.find(x=>x[0]==v)?.[1]:'투표'}</span></button>`}).join('')||'<p class="m">등록된 일정 없음</p>'}</div>`},
+ me(){const n=lvn(),L=E.filter(e=>my.att[e.id]),W=L.filter(went);return `<section class="me l${n}">${ic(TEAMS.includes(me.team)?me.team:TEAMS[0])}<h1>${esc(me.name)}</h1><p>${esc(me.team)} ${LV[n-1]}</p></section><div class="lad l${n}">${LV.map((t,i)=>`<span class="${i+1==n?'on':''}">${t}</span>`).join('')}</div><div class="two"><div><span class="m">봉사시간</span><b>${W.reduce((a,e)=>a+hrs(e),0)}<small>시간</small></b></div><div><span class="m">출석률</span><b>${L.length?Math.round(W.length/L.length*100)+'<small>%</small>':'-'}</b></div></div><div class="pad"><h2>활동 기록</h2>${[...L].reverse().map(e=>`<div class="li"><span class="dt"><b>${dt(e.date).getDate()}</b>${dt(e.date).getMonth()+1}월</span><span><h3>${esc(e.title)}</h3><span class="m">${went(e)?hrs(e)+'시간':'-'}</span></span><span class="st ${my.att[e.id]=='no'?'n':''}">${ST[my.att[e.id]]||''}</span></div>`).join('')||'<p class="m" style="margin-top:14px">기록 없음</p>'}</div>`}
+};
+const login=()=>!step?`${lens}<form class="lg" id="lf"><h1>기록 2027</h1><label class="nmf"><input id="nm" aria-label="이름" placeholder="이름" value="${esc(name)}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" maxlength="20"></label><button class="bt w">다음</button></form>`:`<div class="pad ${busy?'busy':''}"><h1>${esc(name)}</h1><p class="m" style="margin-top:12px">숫자 6자리</p><div class="pin" role="status" aria-label="${pin.length}자리 입력">${[0,1,2,3,4,5].map(i=>`<i class="${i<pin.length?'f':''}"></i>`).join('')}</div><div class="key">${[1,2,3,4,5,6,7,8,9].map(k=>`<button data-k="${k}">${k}</button>`).join('')}<button class="z" data-a="back">이름 변경</button><button data-k="0">0</button><button class="z" data-a="del">지우기</button></div></div>`;
+const wait=()=>stuck?'<div class="pad"><h1>인터넷 연결 없음</h1><button class="bt w" style="margin-top:24px" data-a="again">다시 시도</button></div>':'';
+const draw=()=>{today();const on=phase=='on',F=document.activeElement,D=F?.dataset&&Object.keys(F.dataset).length?[...F.attributes].filter(x=>x.name.startsWith('data-')).map(x=>`[${x.name}="${CSS.escape(x.value)}"]`).join(''):'';
+ $('nav').hidden=$('who').hidden=!on;$('main').innerHTML=on?V[tab]():phase=='login'?login():wait();if(phase=='login')paint(8);
+ $('nav').innerHTML=[['home','홈'],['plan','일정'],['me','내 기록']].map(([k,t])=>`<button data-tab="${k}" ${k==tab?'aria-current="page"':''}>${ic(k)}${t}</button>`).join('');
+ const c=$('car');if(on&&tab=='home'&&!c)paint(8);
+ if(c){const L=next(),n=L.length,up=()=>{if(!c.clientWidth)return;const x=c.scrollLeft/c.clientWidth;atId=L[Math.round(x)]?.id;paint(n>1?4+x/(n-1)*(NF-6):8);document.querySelectorAll('.dots button').forEach((b,i)=>i==Math.round(x)?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'))};c.scrollLeft=Math.max(0,L.findIndex(e=>e.id==atId))*c.clientWidth;up();c.addEventListener('scroll',up,{passive:true})}
+ if(D&&!$('dlg').open)document.querySelector(D)?.focus({preventScroll:true})};
+const show=(h,b)=>{$('dlg').innerHTML=`<div class="dh"><h2>${h}</h2><button data-a="close" aria-label="닫기">${ic('x')}</button></div><div class="db">${b}</div>`;$('dlg').setAttribute('aria-label',$('dlg').querySelector('h2').textContent);if(!$('dlg').open)$('dlg').showModal()};
+const detail=i=>{const e=E.find(e=>e.id==i);if(!e)return $('dlg').close();show(esc(e.title),`<p style="font-size:18px;font-weight:700;margin-bottom:12px">${fd(e.date)}</p>${facts(e)}${vote(e)}${sign(e)}<div class="ro">${ROLES.map(r=>`<div class="${e.role?.[r]?.id===me.id?'i':''}"><span>${r}</span><b>${esc(e.role?.[r]?.name||'미정')}</b></div>`).join('')}</div>`);dlg=i};
+const refresh=()=>{draw();if(dlg)detail(dlg)};
+const pad=()=>{const c=$('cv'),r=devicePixelRatio||1;c.width=c.clientWidth*r;c.height=c.clientHeight*r;const g=c.getContext('2d');g.scale(r,r);g.lineWidth=4;g.lineCap=g.lineJoin='round';g.strokeStyle='#111';ink=false;let on=false;const p=e=>{const b=c.getBoundingClientRect();return[(e.clientX-b.left)*c.clientWidth/b.width,(e.clientY-b.top)*c.clientHeight/b.height]};c.onpointerdown=e=>{on=true;c.setPointerCapture(e.pointerId);g.beginPath();g.moveTo(...p(e))};c.onpointermove=e=>{if(on){g.lineTo(...p(e));g.stroke();ink=true}};c.onpointerup=c.onpointercancel=()=>on=false};
+const crop=c=>{const g=c.getContext('2d'),w=c.width,h=c.height,d=g.getImageData(0,0,w,h).data;let a=w,b=h,x=0,y=0;for(let j=0;j<h;j+=2)for(let i=0;i<w;i+=2)if(d[(j*w+i)*4+3]){a=Math.min(a,i);b=Math.min(b,j);x=Math.max(x,i);y=Math.max(y,j)}const m=12,o=document.createElement('canvas'),W=x-a+m*2,H=y-b+m*2,s=Math.min(1,360/W);o.width=W*s;o.height=H*s;o.getContext('2d').drawImage(c,a-m,b-m,W,H,0,0,W*s,H*s);return o.toDataURL()};
+const snap=()=>{if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const I=$('iris');I.innerHTML=`<svg viewBox="-500 -500 1000 1000" preserveAspectRatio="xMidYMid slice">${[...Array(8)].map((_,i)=>`<path style="--a:${i*45}deg" d="M-30 0 1000-420 1000 640z"/>`).join('')}</svg>`;I.showPopover();setTimeout(()=>I.hidePopover(),540)};
+
+// ── 저장 ─────────────────────────────────────────────
+let sending=0;const net=()=>{const t=!navigator.onLine?'인터넷 연결 없음':sending&&net.late?'저장 중':'';$('net').hidden=!t;$('net').textContent=t};
+const send=async f=>{sending++;const t=setTimeout(()=>{net.late=1;net()},2500);try{await f();return true}catch(e){console.warn(e);say(e.code=='permission-denied'?'저장할 수 없습니다':'저장하지 못했습니다. 다시 시도해 주세요');return false}finally{clearTimeout(t);if(!--sending)net.late=0;net()}};
+const saveVote=async(i,v)=>{if(await send(()=>root.collection('votes').doc(i+'_'+me.id).set({eid:i,mid:me.id,v})))say(VT.find(x=>x[0]==v)[1]+' 저장')};
+async function saveSign(i,img){const id=i+'_'+me.id,b=root.firestore.batch(),k={eid:i,mid:me.id};
+ b.set(root.collection('ink').doc(id),{...k,img});b.set(root.collection('sigs').doc(id),{...k,at:Date.now()});if(!my.att[i])b.set(root.collection('att').doc(id),{...k,st:'ok'});
+ return send(()=>b.commit())}
+
+// ── 로그인 (이름과 숫자 6자리, 계정은 관리자 앱에서 만든다) ───────────────
+async function enter(){busy=true;draw();
+ try{await auth.signInWithEmailAndPassword(await mailOf(name),pin)}
+ catch(e){pin='';const c=e.code||'';say(c=='auth/network-request-failed'?'인터넷 연결을 확인해 주세요':c=='auth/too-many-requests'?'여러 번 틀렸습니다. 잠시 후 다시 해주세요':['auth/invalid-credential','auth/wrong-password','auth/user-not-found','auth/invalid-login-credentials','auth/user-disabled'].includes(c)?'이름이나 숫자가 맞지 않습니다':'로그인하지 못했습니다');console.warn(e)}
+ busy=false;draw()}
+let off=[],offMe=null,mid=null;
+const clear=()=>{off.forEach(f=>f());off=[];offMe?.();offMe=null;mid=null;me=null;E=[];my={votes:{},att:{},sigs:{}};dlg=null;if($('dlg').open)$('dlg').close()};
+const kick=()=>{if(phase=='login')return;auth.signOut();say('다시 로그인해 주세요')};
+const fail=e=>{console.warn(e);if(e.code=='permission-denied')kick()};
+const LIVE={includeMetadataChanges:true};
+function follow(id){mid=id;off.forEach(f=>f());off=[];const got=new Set,need=5;
+ const ok=k=>{got.add(k);if(got.size<need)return;if(phase!='on'){phase='on';stuck=false;tab='home';if($('toast').matches(':popover-open'))$('toast').hidePopover();draw();scrollTo(0,0)}else refresh()};
+ const on=(k,q,f)=>{let was='';off.push(q.onSnapshot(LIVE,s=>{if(!got.has(k)&&s.metadata.fromCache){stuck=true;if(phase=='wait')draw();return}const n=f(s);if(n===false)return;const j=JSON.stringify(n);if(got.has(k)&&j===was)return;was=j;ok(k)},fail))};
+ on('me',root.collection('profiles').doc(id),s=>{if(!s.exists){if(!s.metadata.fromCache)kick();return false}return me={...s.data(),id}});
+ on('events',root.collection('events'),s=>E=s.docs.map(d=>({...d.data(),id:d.id})).filter(e=>!e.gone).sort((a,b)=>(a.date+a.from).localeCompare(b.date+b.from)));
+ for(const[k,f]of[['votes','v'],['att','st'],['sigs','at']])on(k,root.collection(k).where('mid','==',id),s=>my[k]=Object.fromEntries(s.docs.map(d=>[d.data().eid,d.data()[f]])))}
+auth.onAuthStateChanged(u=>{clear();stuck=false;pin='';if(!u){phase='login';step=0;return draw()}phase='wait';draw();
+ offMe=root.collection('users').doc(u.uid).onSnapshot(LIVE,s=>{if(!s.exists){if(s.metadata.fromCache){stuck=true;draw()}else kick();return}const m=s.data().mid;if(m!=mid)follow(m)},fail)});
+
+const A={again:()=>location.reload(),back(){step=0;pin='';draw()},del(){pin=pin.slice(0,-1);draw()},close(){$('dlg').close()},clr:pad,
+ out(){show('나가기','<p style="font-size:18px;margin-bottom:22px">다시 들어올 때 숫자 6자리가 필요합니다</p><div class="pair even"><button class="bt" data-a="close">취소</button><button class="bt w" data-a="bye">나가기</button></div>')},bye(){name='';auth.signOut()},
+ async save(){if(!ink)return say('서명이 비어 있습니다');const i=A.id,b=document.querySelector('[data-a=save]');if(b.disabled)return;b.disabled=true;const img=crop($('cv'));if(await saveSign(i,img)){$('dlg').close();draw();snap();setTimeout(()=>say('서명 완료'),420)}else if(b.isConnected)b.disabled=false}};
+const key=k=>{if(busy||pin.length>5)return;pin+=k;draw();if(pin.length==6)enter()};
+document.addEventListener('click',x=>{const b=x.target.closest('button');if(!b)return;const d=b.dataset;if(d.a)A[d.a]();else if(d.k)key(d.k);
+ else if(d.tab){tab=d.tab;draw();scrollTo(0,0)}else if(d.v)saveVote(d.e,d.v);
+ else if(d.sign){dlg=null;A.id=d.sign;show('서명','<canvas id="cv"></canvas><div class="pair"><button class="bt" data-a="clr">다시</button><button class="bt w" data-a="save">저장</button></div>');pad()}
+ else if(d.ev)detail(d.ev);else if(d.dot)$('car').scrollTo({left:d.dot*$('car').clientWidth,behavior:still()?'auto':'smooth'})});
+document.addEventListener('submit',x=>{x.preventDefault();name=$('nm').value.trim();if(!name)return say('이름을 입력해 주세요');step=1;pin='';$('nm').blur();draw();scrollTo(0,0)});
+document.addEventListener('keydown',x=>{if(phase!='login'||!step||$('dlg').open)return;if(/^\d$/.test(x.key))key(x.key);else if(x.key=='Backspace')A.del()});
+$('dlg').addEventListener('close',()=>dlg=null);
+addEventListener('online',net);addEventListener('offline',net);net();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&phase=='on'){const t=TODAY;today();if(t!=TODAY)draw()}});
+draw();

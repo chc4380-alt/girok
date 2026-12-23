@@ -1,0 +1,38 @@
+// Firestore 규칙 중 기록 2027 부분. match /databases/{database}/documents { 안에 넣는다. isStaff() 는 기존 규칙의 함수.
+    match /girok27/main {
+      function staff() { return isStaff() && request.auth.token.firebase.sign_in_provider == 'google.com'; }
+      function me() { return get(/databases/$(database)/documents/girok27/main/users/$(request.auth.uid)).data.mid; }
+      function member() { return request.auth != null
+        && exists(/databases/$(database)/documents/girok27/main/users/$(request.auth.uid))
+        && exists(/databases/$(database)/documents/girok27/main/profiles/$(me())); }
+      function start(e) { return timestamp.date(int(e.date.split('-')[0]), int(e.date.split('-')[1]), int(e.date.split('-')[2])) - duration.value(9, 'h'); }
+      function event() { return get(/databases/$(database)/documents/girok27/main/events/$(request.resource.data.eid)).data; }
+      function open() { return !('gone' in event()) && request.time < start(event()) + duration.value(24, 'h'); }
+      function today() { return open() && request.time >= start(event()); }
+      function mine(id, extra) { return member() && request.resource.data.mid == me()
+        && id == request.resource.data.eid + '_' + me()
+        && request.resource.data.keys().hasOnly(['eid', 'mid', extra]); }
+
+      match /{c}/{id} { allow read, write: if staff(); }
+      match /users/{id} { allow get: if request.auth != null && request.auth.uid == id; }
+      match /profiles/{id} { allow get: if member() && id == me(); }
+      match /events/{id} { allow read: if member(); }
+      match /votes/{id} {
+        allow read: if member() && resource.data.mid == me();
+        allow create, update: if mine(id, 'v') && request.resource.data.v in ['yes', 'maybe', 'no'] && open();
+      }
+      match /att/{id} {
+        allow read: if member() && resource.data.mid == me();
+        allow create: if mine(id, 'st') && request.resource.data.st == 'ok' && today()
+          && existsAfter(/databases/$(database)/documents/girok27/main/sigs/$(id));
+      }
+      match /sigs/{id} {
+        allow read: if member() && resource.data.mid == me();
+        allow create: if mine(id, 'at') && request.resource.data.at is int && today()
+          && existsAfter(/databases/$(database)/documents/girok27/main/ink/$(id));
+      }
+      match /ink/{id} {
+        allow create: if mine(id, 'img') && today() && request.resource.data.img.size() < 60000
+          && request.resource.data.img.matches('data:image/png;base64,[A-Za-z0-9+/=]+');
+      }
+    }

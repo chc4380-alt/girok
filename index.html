@@ -6,11 +6,18 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#000000">
 <title>기록 2027</title>
-<style>body{margin:0;min-height:100dvh;display:grid;align-content:center;gap:18px;padding:0 24px;background:#000;color:#fff;font:400 18px/1.5 'Apple SD Gothic Neo','Malgun Gothic',sans-serif;word-break:keep-all}svg{width:84px}h1{margin:0;font-size:44px;font-weight:900;letter-spacing:-.04em}p{margin:0;color:#c4c4c6}</style>
+<link href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css" rel="stylesheet">
+<link rel="stylesheet" href="app.css?v=3">
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" integrity="sha384-ZaR6mWzmJtrRibZ1Vm7SoHFr8OXjyAuGAXalGDKqbxFT18oi/z+oZLIRFkpeNor1" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" integrity="sha384-Ke0FJhH7LyRqDxZ0wt+/OXV38yfQVu7g9VPEEGjYmB4RVOY/ta04uecRhsMwT7V3" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" integrity="sha384-I1LYojsZ5RM1cOda44Z2h42Qa6YfsQ1XkXxREnhp4ueYBR/4d1pG1K+NZM537Vsj" crossorigin="anonymous"></script>
 </head>
 <body>
-<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 6H62L49 58H33L42 22H10z" fill="#fff"/><circle cx="17" cy="45" r="13" fill="#ef3b2d"/></svg>
-<h1>기록 2027</h1>
-<p>앱 준비 중</p>
+<header class="top"><svg class="mk" viewBox="0 0 64 64" aria-hidden="true"><path d="M14 6H62L49 58H33L42 22H10z" fill="#fff"/><circle cx="17" cy="45" r="13" fill="#ef3b2d"/></svg><span>기록 <small>2027</small></span><button data-a="out" id="who" hidden>나가기</button></header>
+<main id="main"></main><nav id="nav" aria-label="메뉴" hidden></nav>
+<div id="net" role="status" hidden></div>
+<dialog id="dlg"></dialog><div id="toast" popover="manual" role="status"></div><div id="iris" popover="manual" aria-hidden="true"></div>
+<script src="config.js?v=3"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>
