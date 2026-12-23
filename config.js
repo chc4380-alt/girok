@@ -8,12 +8,14 @@ const CFG27 = {
   appId: "1:387401045856:web:34cde87c848d9cf67bb005"
 };
 // 청소년 앱은 이름을 따로 붙여 연다. 그래야 같은 브라우저의 직원 로그인이 풀리지 않는다.
+const LOCAL27 = ['localhost', '127.0.0.1'].includes(location.hostname), PORT27 = 8080;
+const API27 = (LOCAL27 ? 'http://127.0.0.1:' + PORT27 : 'https://firestore.googleapis.com') + '/v1/projects/' + CFG27.projectId + '/databases/(default)/documents/girok27/main';
 function start27(name) {
   const app = name ? firebase.initializeApp(CFG27, name) : firebase.initializeApp(CFG27);
   const auth = app.auth(), db = app.firestore();
   // 내 컴퓨터에서 시험할 때는 실제 저장소 대신 Firebase 에뮬레이터를 쓴다
-  if (['localhost', '127.0.0.1'].includes(location.hostname)) {
-    db.useEmulator('127.0.0.1', 8080);
+  if (LOCAL27) {
+    db.useEmulator('127.0.0.1', PORT27);
     auth.useEmulator('http://127.0.0.1:9099', { disableWarnings: true });
   }
   return { auth, db, root: db.collection('girok27').doc('main') };

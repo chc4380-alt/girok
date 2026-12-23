@@ -21,15 +21,18 @@ const sign=e=>e.date==TODAY?my.sigs[e.id]?'<button class="bt" disabled>서명 �
 const V={
  home(){const L=next();return lens+(L.length?`<div class="car" id="car">${L.map(e=>`<article aria-label="${esc(e.title)}"><span class="tag ${e.date==TODAY?'now':''}">${e.date==TODAY?'오늘 ':''}${fd(e.date)}</span><h1>${esc(e.title)}</h1>${facts(e)}<div class="mine">내 역할<b>${role(e)||'미정'}</b></div>${vote(e)}${sign(e)}</article>`).join('')}</div>${L.length>1?`<div class="dots">${L.slice(0,7).map((e,i)=>`<button data-dot="${i}" aria-label="${esc(e.title)}"><i></i></button>`).join('')}</div>`:''}`:'<div class="none"><h1>다음 일정 없음</h1></div>')},
  plan(){return `<div class="pad"><h1>일정</h1><div style="height:14px"></div>${next().map(e=>{const v=my.votes[e.id];return `<button class="li" data-ev="${esc(e.id)}"><span class="dt"><b>${dt(e.date).getDate()}</b>${dt(e.date).getMonth()+1}월 ${WD[dt(e.date).getDay()]}</span><span><h3>${esc(e.title)}</h3><span class="m">${esc(e.from)} ${esc(e.place||'장소 미정')}</span></span><span class="st ${v?v=='no'?'n':'':'q'}">${v?VT.find(x=>x[0]==v)?.[1]:'투표'}</span></button>`}).join('')||'<p class="m">등록된 일정 없음</p>'}</div>`},
+ pic(){const L=E.filter(e=>e.date<=TODAY).reverse();if(!L.length)return '<div class="pad"><h1>내 사진</h1><p class="m" style="padding:20px 0">지난 활동 없음</p></div>';if(!L.some(e=>e.id==pe))pe=L[0].id;watch(pe);
+  return `<div class="pad"><h1>내 사진</h1><div class="ev" id="evs" role="group" aria-label="활동">${L.map(x=>`<button data-pe="${esc(x.id)}" aria-pressed="${x.id==pe}"><b>${+x.date.slice(5,7)}/${+x.date.slice(8)}</b>${esc(x.title)}</button>`).join('')}</div>${up?`<div class="up go" role="status">${up.i} / ${up.n} 올리는 중</div>`:PH?.length>=MAXP?`<div class="up go">${MAXP}장까지 올릴 수 있습니다</div>`:'<label class="up"><input type="file" id="pf" accept="image/*" multiple>사진 올리기</label>'}${PH?`<div class="gr">${PH.map((p,i)=>`<button data-ph="${p.id}" aria-label="내 사진 ${i+1} 크게 보기"><img alt="" src="${p.url}"></button>`).join('')}</div>${PH.length?'':'<p class="m" style="padding:20px 0">사진 없음</p>'}`:`<p class="m" style="padding:20px 0">${phErr?'사진을 불러오지 못했습니다':'불러오는 중'}</p>`}</div>`},
  me(){const n=lvn(),L=E.filter(e=>my.att[e.id]),W=L.filter(went);return `<section class="me l${n}">${ic(TEAMS.includes(me.team)?me.team:TEAMS[0])}<h1>${esc(me.name)}</h1><p>${esc(me.team)} ${LV[n-1]}</p></section><div class="lad l${n}">${LV.map((t,i)=>`<span class="${i+1==n?'on':''}">${t}</span>`).join('')}</div><div class="two"><div><span class="m">봉사시간</span><b>${W.reduce((a,e)=>a+hrs(e),0)}<small>시간</small></b></div><div><span class="m">출석률</span><b>${L.length?Math.round(W.length/L.length*100)+'<small>%</small>':'-'}</b></div></div><div class="pad"><h2>활동 기록</h2>${[...L].reverse().map(e=>`<div class="li"><span class="dt"><b>${dt(e.date).getDate()}</b>${dt(e.date).getMonth()+1}월</span><span><h3>${esc(e.title)}</h3><span class="m">${went(e)?hrs(e)+'시간':'-'}</span></span><span class="st ${my.att[e.id]=='no'?'n':''}">${ST[my.att[e.id]]||''}</span></div>`).join('')||'<p class="m" style="margin-top:14px">기록 없음</p>'}</div>`}
 };
 const login=()=>!step?`${lens}<form class="lg" id="lf"><h1>기록 2027</h1><label class="nmf"><input id="nm" aria-label="이름" placeholder="이름" value="${esc(name)}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" maxlength="20"></label><button class="bt w">다음</button></form>`:`<div class="pad ${busy?'busy':''}"><h1>${esc(name)}</h1><p class="m" style="margin-top:12px">숫자 6자리</p><div class="pin" role="status" aria-label="${pin.length}자리 입력">${[0,1,2,3,4,5].map(i=>`<i class="${i<pin.length?'f':''}"></i>`).join('')}</div><div class="key">${[1,2,3,4,5,6,7,8,9].map(k=>`<button data-k="${k}">${k}</button>`).join('')}<button class="z" data-a="back">이름 변경</button><button data-k="0">0</button><button class="z" data-a="del">지우기</button></div></div>`;
 const wait=()=>stuck?'<div class="pad"><h1>인터넷 연결 없음</h1><button class="bt w" style="margin-top:24px" data-a="again">다시 시도</button></div>':'';
-const draw=()=>{today();const on=phase=='on',F=document.activeElement,D=F?.dataset&&Object.keys(F.dataset).length?[...F.attributes].filter(x=>x.name.startsWith('data-')).map(x=>`[${x.name}="${CSS.escape(x.value)}"]`).join(''):'';
+const draw=()=>{today();const ex=$('evs')?.scrollLeft;const on=phase=='on',F=document.activeElement,D=F?.dataset&&Object.keys(F.dataset).length?[...F.attributes].filter(x=>x.name.startsWith('data-')).map(x=>`[${x.name}="${CSS.escape(x.value)}"]`).join(''):'';
  $('nav').hidden=$('who').hidden=!on;$('main').innerHTML=on?V[tab]():phase=='login'?login():wait();if(phase=='login')paint(8);
- $('nav').innerHTML=[['home','홈'],['plan','일정'],['me','내 기록']].map(([k,t])=>`<button data-tab="${k}" ${k==tab?'aria-current="page"':''}>${ic(k)}${t}</button>`).join('');
+ $('nav').innerHTML=[['home','홈'],['plan','일정'],['pic','사진'],['me','내 기록']].map(([k,t])=>`<button data-tab="${k}" ${k==tab?'aria-current="page"':''}>${ic(k)}${t}</button>`).join('');
  const c=$('car');if(on&&tab=='home'&&!c)paint(8);
  if(c){const L=next(),n=L.length,up=()=>{if(!c.clientWidth)return;const x=c.scrollLeft/c.clientWidth;atId=L[Math.round(x)]?.id;paint(n>1?4+x/(n-1)*(NF-6):8);document.querySelectorAll('.dots button').forEach((b,i)=>i==Math.round(x)?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'))};c.scrollLeft=Math.max(0,L.findIndex(e=>e.id==atId))*c.clientWidth;up();c.addEventListener('scroll',up,{passive:true})}
+ if(ex&&$('evs'))$('evs').scrollLeft=ex;
  if(D&&!$('dlg').open)document.querySelector(D)?.focus({preventScroll:true})};
 const show=(h,b)=>{$('dlg').innerHTML=`<div class="dh"><h2>${h}</h2><button data-a="close" aria-label="닫기">${ic('x')}</button></div><div class="db">${b}</div>`;$('dlg').setAttribute('aria-label',$('dlg').querySelector('h2').textContent);if(!$('dlg').open)$('dlg').showModal()};
 const detail=i=>{const e=E.find(e=>e.id==i);if(!e)return $('dlg').close();show(esc(e.title),`<p style="font-size:18px;font-weight:700;margin-bottom:12px">${fd(e.date)}</p>${facts(e)}${vote(e)}${sign(e)}<div class="ro">${ROLES.map(r=>`<div class="${e.role?.[r]?.id===me.id?'i':''}"><span>${r}</span><b>${esc(e.role?.[r]?.name||'미정')}</b></div>`).join('')}</div>`);dlg=i};
@@ -46,13 +49,31 @@ async function saveSign(i,img){const id=i+'_'+me.id,b=root.firestore.batch(),k={
  b.set(root.collection('ink').doc(id),{...k,img});b.set(root.collection('sigs').doc(id),{...k,at:Date.now()});if(!my.att[i])b.set(root.collection('att').doc(id),{...k,st:'ok'});
  return send(()=>b.commit())}
 
+// ── 사진 ─────────────────────────────────────────────
+// photos/{사진} 작은 그림, full/{사진} 큰 그림. 올린 본인과 직원만 읽는다. 다시 그려서 올리므로 촬영 위치 정보는 남지 않는다.
+const MAXP=20;let pe=null,PH=null,phErr=false,phOff=null,phFor=null,up=null,view=null;
+const blobUrl=b=>URL.createObjectURL(new Blob([b.toUint8Array()],{type:'image/jpeg'}));
+const unwatch=()=>{phOff?.();phOff=phFor=null;PH?.forEach(p=>URL.revokeObjectURL(p.url));PH=null;phErr=false};
+function watch(id){if(phFor==id)return;unwatch();phFor=id;phOff=root.collection('photos').where('mid','==',me.id).where('eid','==',id).onSnapshot(LIVE,s=>{if(!PH&&s.metadata.fromCache&&s.empty)return;
+  const was=new Map((PH||[]).map(p=>[p.id,p])),L=s.docs.map(d=>was.get(d.id)||{id:d.id,at:d.data().at,url:blobUrl(d.data().thumb)}).sort((a,b)=>b.at-a.at);if(PH&&L.length==PH.length&&L.every((p,i)=>p.id==PH[i].id))return;
+  was.forEach((p,k)=>L.some(x=>x.id==k)||URL.revokeObjectURL(p.url));PH=L;if(view&&!L.some(p=>p.id==view))$('dlg').close();if(tab=='pic')draw()},e=>{console.warn(e);phErr=true;PH=null;if(tab=='pic')draw()})}
+const decode=async f=>{try{return await createImageBitmap(f,{imageOrientation:'from-image'})}catch{const u=URL.createObjectURL(f);try{const m=new Image;m.src=u;await m.decode();return m}finally{setTimeout(()=>URL.revokeObjectURL(u),5000)}}};
+const jpeg=async(im,side,max)=>{const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height,c=document.createElement('canvas');for(let q=.84,s=side;;q>.5?q-=.1:s*=.8){const k=Math.min(1,s/Math.max(w,h));c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',q));if(!b)throw Error('jpeg');if(b.size<max)return new Uint8Array(await b.arrayBuffer())}};
+async function upload(files){const eid=pe,room=MAXP-(PH?.length||0),F=files.slice(0,room),who=me.id,B=firebase.firestore.Blob;let n=0,bad=0;up={i:0,n:F.length};
+ for(const f of F){up.i++;draw();try{const im=await decode(f),img=await jpeg(im,1600,420000),thumb=await jpeg(im,560,60000);im.close?.();if(me?.id!=who)break;
+   const id=root.collection('photos').doc().id,b=root.firestore.batch(),k={eid,mid:who};b.set(root.collection('full').doc(id),{...k,img:B.fromUint8Array(img)});b.set(root.collection('photos').doc(id),{...k,thumb:B.fromUint8Array(thumb),n:img.length+thumb.length,at:Date.now()});
+   if(await send(()=>b.commit()))n++;else{bad+=F.length-up.i+1;break}}catch(e){console.warn(e);bad++}}
+ up=null;if(!me)return;draw();const over=files.length-F.length;say(bad?`${n}장 저장됨, ${bad}장 실패`:over?`${n}장 저장됨. 활동마다 ${MAXP}장까지 올릴 수 있습니다`:`사진 ${n}장 저장됨`,!bad)}
+async function look(id){const p=PH.find(p=>p.id==id),e=E.find(e=>e.id==pe);show(esc(e.title),`<img class="bigp" id="big" alt="내 사진" src="${p.url}"><button class="bt" style="margin-top:14px" data-a="delp">사진 삭제</button>`);view=id;
+ try{const s=await root.collection('full').doc(id).get();if(view==id&&s.exists){const u=blobUrl(s.data().img),m=$('big');m.onload=()=>URL.revokeObjectURL(u);m.src=u}}catch(e){console.warn(e)}}
+
 // ── 로그인 (이름과 숫자 6자리, 계정은 관리자 앱에서 만든다) ───────────────
 async function enter(){busy=true;draw();
  try{await auth.signInWithEmailAndPassword(await mailOf(name),pin)}
  catch(e){pin='';const c=e.code||'';say(c=='auth/network-request-failed'?'인터넷 연결을 확인해 주세요':c=='auth/too-many-requests'?'여러 번 틀렸습니다. 잠시 후 다시 해주세요':['auth/invalid-credential','auth/wrong-password','auth/user-not-found','auth/invalid-login-credentials','auth/user-disabled'].includes(c)?'이름이나 숫자가 맞지 않습니다':'로그인하지 못했습니다');console.warn(e)}
  busy=false;draw()}
 let off=[],offMe=null,mid=null;
-const clear=()=>{off.forEach(f=>f());off=[];offMe?.();offMe=null;mid=null;me=null;E=[];my={votes:{},att:{},sigs:{}};dlg=null;if($('dlg').open)$('dlg').close()};
+const clear=()=>{unwatch();pe=null;off.forEach(f=>f());off=[];offMe?.();offMe=null;mid=null;me=null;E=[];my={votes:{},att:{},sigs:{}};dlg=null;if($('dlg').open)$('dlg').close()};
 const kick=()=>{if(phase=='login')return;auth.signOut();say('다시 로그인해 주세요')};
 const fail=e=>{console.warn(e);if(e.code=='permission-denied')kick()};
 const LIVE={includeMetadataChanges:true};
@@ -65,17 +86,20 @@ function follow(id){mid=id;off.forEach(f=>f());off=[];const got=new Set,need=5;
 auth.onAuthStateChanged(u=>{clear();stuck=false;pin='';if(!u){phase='login';step=0;return draw()}phase='wait';draw();
  offMe=root.collection('users').doc(u.uid).onSnapshot(LIVE,s=>{if(!s.exists){if(s.metadata.fromCache){stuck=true;draw()}else kick();return}const m=s.data().mid;if(m!=mid)follow(m)},fail)});
 
-const A={again:()=>location.reload(),back(){step=0;pin='';draw()},del(){pin=pin.slice(0,-1);draw()},close(){$('dlg').close()},clr:pad,
+const A={async delp(){const b=document.querySelector('[data-a=delp]'),id=view;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='한 번 더 누르면 삭제';b.classList.add('red');return}b.disabled=true;const w=root.firestore.batch();w.delete(root.collection('photos').doc(id));w.delete(root.collection('full').doc(id));if(await send(()=>w.commit())){if(view==id)$('dlg').close();say('사진 삭제됨',1)}else b.disabled=false},again:()=>location.reload(),back(){step=0;pin='';draw()},del(){pin=pin.slice(0,-1);draw()},close(){$('dlg').close()},clr:pad,
  out(){show('나가기','<p style="font-size:18px;margin-bottom:22px">다시 들어올 때 숫자 6자리가 필요합니다</p><div class="pair even"><button class="bt" data-a="close">취소</button><button class="bt w" data-a="bye">나가기</button></div>')},bye(){name='';auth.signOut()},
  async save(){if(!ink)return say('서명이 비어 있습니다');const i=A.id,b=document.querySelector('[data-a=save]');if(b.disabled)return;b.disabled=true;const img=crop($('cv'));if(await saveSign(i,img)){$('dlg').close();draw();snap();setTimeout(()=>say('서명 저장됨',1),420)}else if(b.isConnected)b.disabled=false}};
 const key=k=>{if(busy||pin.length>5)return;pin+=k;draw();if(pin.length==6)enter()};
 document.addEventListener('click',x=>{const b=x.target.closest('button');if(!b)return;const d=b.dataset;if(d.a)A[d.a]();else if(d.k)key(d.k);
  else if(d.tab){tab=d.tab;draw();scrollTo(0,0)}else if(d.v)saveVote(d.e,d.v);
  else if(d.sign){dlg=null;A.id=d.sign;show('서명','<canvas id="cv"></canvas><div class="pair"><button class="bt" data-a="clr">다시</button><button class="bt w" data-a="save">저장</button></div>');pad()}
+ else if(d.pe){pe=d.pe;draw()}else if(d.ph)look(d.ph);
  else if(d.ev)detail(d.ev);else if(d.dot)$('car').scrollTo({left:d.dot*$('car').clientWidth,behavior:still()?'auto':'smooth'})});
 document.addEventListener('submit',x=>{x.preventDefault();name=$('nm').value.trim();if(!name)return say('이름을 입력해 주세요');step=1;pin='';$('nm').blur();draw();scrollTo(0,0)});
 document.addEventListener('keydown',x=>{if(phase!='login'||!step||$('dlg').open)return;if(/^\d$/.test(x.key))key(x.key);else if(x.key=='Backspace')A.del()});
-$('dlg').addEventListener('close',()=>dlg=null);
+$('dlg').addEventListener('close',()=>dlg=view=null);
+document.addEventListener('change',x=>{if(x.target.id!='pf'||up)return;const F=[...x.target.files];if(F.length)upload(F)});
+addEventListener('beforeunload',e=>{if(up)e.preventDefault()});
 addEventListener('online',net);addEventListener('offline',net);net();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&phase=='on'){const t=TODAY;today();if(t!=TODAY)draw()}});
 draw();

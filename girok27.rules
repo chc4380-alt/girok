@@ -13,6 +13,9 @@
         && id == request.resource.data.eid + '_' + me()
         && request.resource.data.keys().hasOnly(['eid', 'mid', extra]); }
 
+      function shot(k) { return member() && request.resource.data.mid == me() && request.resource.data.keys().hasOnly(k)
+        && !('gone' in event()) && request.time >= start(event()); }
+
       match /{c}/{id} { allow read, write: if staff(); }
       match /users/{id} { allow get: if request.auth != null && request.auth.uid == id; }
       match /profiles/{id} { allow get: if member() && id == me(); }
@@ -34,5 +37,19 @@
       match /ink/{id} {
         allow create: if mine(id, 'img') && today() && request.resource.data.img.size() < 60000
           && request.resource.data.img.matches('data:image/png;base64,[A-Za-z0-9+/=]+');
+      }
+      match /photos/{id} {
+        allow read, delete: if member() && resource.data.mid == me();
+        allow create: if shot(['eid', 'mid', 'thumb', 'n', 'at'])
+          && request.resource.data.thumb is bytes && request.resource.data.thumb.size() < 80000
+          && request.resource.data.n is int && request.resource.data.n > 0 && request.resource.data.n < 800000
+          && request.resource.data.at is int
+          && existsAfter(/databases/$(database)/documents/girok27/main/full/$(id));
+      }
+      match /full/{id} {
+        allow get, delete: if member() && resource.data.mid == me();
+        allow create: if shot(['eid', 'mid', 'img'])
+          && request.resource.data.img is bytes && request.resource.data.img.size() < 700000
+          && getAfter(/databases/$(database)/documents/girok27/main/photos/$(id)).data.mid == me();
       }
     }
