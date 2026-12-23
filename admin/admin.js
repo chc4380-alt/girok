@@ -38,7 +38,7 @@ const band=(img,h,side='',up='')=>`<div class="band" style="background-image:url
 const day=x=>Math.round((dt(x)-new Date(+YEAR,0,1))/864e5),inY=()=>sorted().filter(e=>e.date.startsWith(YEAR));
 const heroTx=e=>`<span class="wh${e.date==TODAY?' now3':''}">${e.date==TODAY?'오늘 ':''}${fd(e.date)}</span><h1>${esc(e.title)}</h1>${facts(e)}${e.memo?`<p class="memo">${esc(e.memo)}</p>`:''}<div class="row"><button class="b p" data-go="a-${esc(e.id)}" data-tab="att">출석부 열기</button><button class="b o" data-kiosk="${esc(e.id)}">서명 받기</button></div>`;
 const roles=e=>ROLES.map(x=>`<button data-go="a-${esc(e.id)}" data-tab="crew"><span>${x}</span>${e.role[x]&&mem(e.role[x])?`<b>${esc(mem(e.role[x]).name)}</b>`:'<b class="none">미정</b>'}</button>`).join('');
-let spin=0;const dial=()=>{const S=document.querySelector('.scale');if(!S)return;const B=[...S.querySelectorAll('button')],x0=+B[0].dataset.x,x1=+B.at(-1).dataset.x;
+let spin=0;const dial=()=>{const S=document.querySelector('.scale');if(!S)return paint(0);const B=[...S.querySelectorAll('button')],x0=+B[0].dataset.x,x1=+B.at(-1).dataset.x;
  const near=()=>{const c=S.scrollLeft;let k=B[0];for(const b of B)if(Math.abs(b.dataset.x-c)<Math.abs(k.dataset.x-c))k=b;return k};let tick=0;
  const upd=()=>{tick=0;const k=near();if(!spin)paint(x1>x0?(S.scrollLeft-x0)/(x1-x0)*(NF-1):0);if(k.dataset.pick!=sel){sel=k.dataset.pick;const e=ev(sel),t=$('htx');t.classList.remove('swap');t.innerHTML=heroTx(e);void t.offsetWidth;t.classList.add('swap');$('hro').innerHTML=roles(e)}B.forEach(b=>b.classList.toggle('on',b==k))};
  const at=B.find(b=>b.dataset.pick==sel);S.scrollLeft=+at.dataset.x;upd();paint(x1>x0?(+at.dataset.x-x0)/(x1-x0)*(NF-1):0);S.addEventListener('scroll',()=>tick||=requestAnimationFrame(upd),{passive:true});
