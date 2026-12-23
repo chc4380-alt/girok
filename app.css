@@ -48,3 +48,4 @@ dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:480px;max-heig
 .mys{margin:14px 20px 28px;padding-top:18px;border-top:1px solid var(--hair);display:flex;align-items:center;gap:14px}.mys span{color:var(--mute)}.mys img{height:52px;max-width:130px;object-fit:contain;background:#fff;padding:6px 10px}.mys .tx{margin-left:auto}.lens+.none+.mys{margin-top:0}
 .mkb{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 20px;border-bottom:1px solid var(--hair);position:relative;z-index:2}.mkb .bt{min-height:44px;padding:0 18px}
 .mkb .bt{flex:none;width:auto}.mkb span{white-space:nowrap;color:var(--mute)}
+.mysx{margin:-14px 20px 28px}.mysx .bt{width:100%;margin-top:10px}

@@ -151,10 +151,13 @@ function sync(){if(!ready)return;const f=flat(D),w=[...more];more=[];
 async function pull(){const f={};await Promise.all(COL.map(async c=>(await root27.collection(c).get()).forEach(d=>f[c+'/'+d.id]=stable(d.data()))));S0=f;D=grow(f);draw()}
 function setInk(e,m,img,by){const k=e+'_'+m;INK[k]=img;by?BY[k]=by:delete BY[k];more.push([`ink/${k}`,img?{eid:e,mid:m,img,...by?{by}:{}}:null])}
 // 회원이 미리 만들어 둔 서명. 서명 창을 열 때만 읽고, 대신 넣으면 ink 에 by:'staff' 를 남긴다
-let BY={},penImg='';
-async function penS(i){const e=cur(),x=$('pen');penImg='';if(e.sig[i])return;try{const d=await root27.collection('pens').doc(i).get();if(!x.isConnected)return;const s=d.exists?d.data().img:'';
-  if(!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(s)){x.innerHTML='<p class="m">만들어 둔 서명 없음</p>';return}
-  penImg=s;const w=went(e,i);x.innerHTML=`<div class="pen"><img alt="만들어 둔 서명" src="${s}"><button class="b p" data-a="putS" ${w?'':'disabled'}>대신 넣기</button></div><p class="m">${w?'또는 아래에 직접 서명':'출석이나 지각으로 바꾼 뒤 대신 넣을 수 있습니다'}</p>`}catch(er){console.warn(er);if(x.isConnected)x.innerHTML='<p class="m">만들어 둔 서명을 불러오지 못했습니다</p>'}}
+let BY={},penImg='',penOff=null;
+function penS(i){const e=cur(),x=$('pen'),had=INK[e.id+'_'+i];penOff?.();penOff=null;penImg='';
+ if(e.sig[i]){x.innerHTML=`<div class="pen">${had?`<img alt="서명부에 들어간 서명" src="${esc(had)}">`:''}<b>서명 완료</b></div><p class="m">이미 서명부에 들어가 있습니다. 바꾸려면 아래에 새로 서명</p>`;return}
+ x.innerHTML='<p class="m">만들어 둔 서명 확인 중</p>';
+ const off=penOff=root27.collection('pens').doc(i).onSnapshot({includeMetadataChanges:true},d=>{if(!x.isConnected||!$('dlg').open)return off();if(d.metadata.fromCache&&!d.exists)return;const s=d.exists?d.data().img:'',w=went(e,i);
+  if(!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(s)){penImg='';x.innerHTML='<p><b>만들어 둔 서명 없음</b></p><p class="m">아이 휴대폰에서 청소년 앱을 열면 여기에 바로 나타납니다</p>';return}
+  penImg=s;x.innerHTML=`<div class="pen"><img alt="만들어 둔 서명" src="${s}"><button class="b p" data-a="putS" ${w?'':'disabled'}>대신 넣기</button></div><p class="m">${w?'또는 아래에 직접 서명':'출석이나 지각으로 바꾼 뒤 대신 넣을 수 있습니다'}</p>`},er=>{console.warn(er);if(x.isConnected)x.innerHTML='<p class="m">만들어 둔 서명을 불러오지 못했습니다</p>'})}
 A.putS=()=>{const e=cur(),i=dlg.id;if(!penImg||e.sig[i]||!went(e,i))return;const b=keep(),id=e.id;setInk(id,i,penImg,'staff');e.sig[i]=Date.now();shut();draw();snap();setTimeout(()=>say(`${mem(i).name} 서명 대신 넣음`,()=>{setInk(id,i,undefined);b()}),420)};
 function ink4(id){if(inkId==id)return;inkOff?.();inkId=id;INK={};BY={};inkOff=root27.collection('ink').where('eid','==',id).onSnapshot(s=>{let n=0;s.docChanges().forEach(c=>{const g=c.type=='removed'?{}:c.doc.data(),v=g.img;if(INK[c.doc.id]!==v||BY[c.doc.id]!==g.by){INK[c.doc.id]=v;g.by?BY[c.doc.id]=g.by:delete BY[c.doc.id];n=1}});if(n)refresh()},e=>console.warn(e))}
 const refresh=()=>{draw();if($('dlg').open&&dlg&&(dlg.kind=='P'||dlg.kind=='V'||dlg.kind=='N'||dlg.kind=='K'&&!dlg.who)){if(dlg.kind=='V'&&mem(dlg.id)?.gone||!['V','N'].includes(dlg.kind)&&!ev(dlg.id))return shut();const y=$('dlg').scrollTop;open(dlg.kind,dlg.id);$('dlg').scrollTop=y}};

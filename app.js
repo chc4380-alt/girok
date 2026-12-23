@@ -22,11 +22,12 @@ const sign=e=>e.date==TODAY?my.sigs[e.id]?'<button class="bt" disabled>서명 �
 const PNG=/^data:image\/png;base64,[A-Za-z0-9+/=]+$/,sigKey=(i=me.id)=>'girok27.sign.'+i,ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';v?localStorage.setItem(k,v):localStorage.removeItem(k);return true}catch{return v===undefined?'':false}};
 const mySig=i=>{const s=ls(sigKey(i));return PNG.test(s)?s:''};
 // 아직 못 올린 서명은 .up 표시를 남겨 다음에 열 때 다시 올린다
-async function upPen(i,img){await root.collection('pens').doc(i).set({mid:i,img});if(mySig(i)==img)ls(sigKey(i)+'.up','')}
-const setSig=s=>{const i=me.id,k=ls(sigKey(i),s);ls(sigKey(i)+'.up',s?'1':'');if(s)upPen(i,s).catch(e=>console.warn(e));return k};
-async function syncPen(i){try{const d=await root.collection('pens').doc(i).get({source:'server'}),s=mySig(i);if(mid!=i)return;
- if(s&&(!d.exists||ls(sigKey(i)+'.up')))await upPen(i,s);else if(d.exists&&PNG.test(d.data().img)&&d.data().img!=s){ls(sigKey(i),d.data().img);if(phase=='on')refresh()}}catch(e){console.warn(e)}}
-const mys=()=>{const s=mySig();return s?`<div class="mys"><span>내 서명</span><img alt="내 서명" src="${s}"><button class="tx" data-a="mk">다시 만들기</button></div>`:''},mkBar=()=>mySig()?'':'<div class="mkb"><span>활동 날 한 번에 서명</span><button class="bt" data-a="mk">서명 만들기</button></div>';
+async function upPen(i,img){await root.collection('pens').doc(i).set({mid:i,img});if(mySig(i)==img)ls(sigKey(i)+'.up','');redraw()}
+const redraw=()=>{if(phase=='on'&&tab=='home'&&!$('dlg').open)draw()};
+const setSig=s=>{const i=me.id,k=ls(sigKey(i),s);ls(sigKey(i)+'.up',s?'1':'');if(s)upPen(i,s).catch(e=>{console.warn(e);penBad=1;redraw()});return k};let penBad=0;
+async function syncPen(i){penBad=0;try{const d=await root.collection('pens').doc(i).get({source:'server'}),s=mySig(i);if(mid!=i)return;
+ if(s&&(!d.exists||ls(sigKey(i)+'.up')))await upPen(i,s);else if(d.exists&&PNG.test(d.data().img)&&d.data().img!=s){ls(sigKey(i),d.data().img);redraw()}}catch(e){console.warn(e);if(mid==i&&mySig(i)&&(e.code=='permission-denied'||ls(sigKey(i)+'.up'))){ls(sigKey(i)+'.up','1');penBad=1;redraw()}}}
+const mys=()=>{const s=mySig();return s?`<div class="mys"><span>내 서명</span><img alt="내 서명" src="${s}"><button class="tx" data-a="mk">다시 만들기</button></div>${penBad&&ls(sigKey()+'.up')?'<div class="mysx"><p class="why" role="alert">서명이 선생님께 아직 전달되지 않았습니다</p><button class="bt" data-a="reup">다시 보내기</button></div>':''}`:''},mkBar=()=>mySig()?'':'<div class="mkb"><span>활동 날 한 번에 서명</span><button class="bt" data-a="mk">서명 만들기</button></div>';
 const V={
  home(){const L=next();return mkBar()+lens+(L.length?`<div class="car" id="car">${L.map(e=>`<article aria-label="${esc(e.title)}"><span class="tag ${e.date==TODAY?'now':''}">${e.date==TODAY?'오늘 ':''}${fd(e.date)}</span><h1>${esc(e.title)}</h1>${facts(e)}<div class="mine">내 역할<b>${role(e)||'미정'}</b></div>${vote(e)}${sign(e)}</article>`).join('')}</div>${L.length>1?`<div class="dots">${L.slice(0,7).map((e,i)=>`<button data-dot="${i}" aria-label="${esc(e.title)}"><i></i></button>`).join('')}</div>`:''}`:'<div class="none"><h1>다음 일정 없음</h1></div>')+mys()},
  plan(){return `<div class="pad"><h1>일정</h1><div style="height:14px"></div>${next().map(e=>{const v=my.votes[e.id];return `<button class="li" data-ev="${esc(e.id)}"><span class="dt"><b>${dt(e.date).getDate()}</b>${dt(e.date).getMonth()+1}월 ${WD[dt(e.date).getDay()]}</span><span><h3>${esc(e.title)}</h3><span class="m">${esc(e.from)} ${esc(e.place||'장소 미정')}</span></span><span class="st ${v?v=='no'?'n':'':'q'}">${v?VT.find(x=>x[0]==v)?.[1]:'투표'}</span></button>`}).join('')||'<p class="m">등록된 일정 없음</p>'}</div>`},
@@ -103,6 +104,7 @@ const pen=(id,title)=>{dlg=null;A.id=id;show(title,'<canvas id="cv"></canvas><di
 async function tapSign(i,img,b){if(b.disabled)return;b.disabled=true;b.textContent='저장 중';if(await saveSign(i,img)){if($('dlg').open)$('dlg').close();draw();snap();setTimeout(()=>say('서명 저장됨',1),420)}else refresh()}
 const A={async delp(){const b=document.querySelector('[data-a=delp]'),id=view;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='한 번 더 누르면 삭제';b.classList.add('red');return}b.disabled=true;const w=root.firestore.batch();w.delete(root.collection('photos').doc(id));w.delete(root.collection('full').doc(id));if(await send(()=>w.commit())){if(view==id)$('dlg').close();say('사진 삭제됨',1)}else b.disabled=false},again:()=>location.reload(),back(){step=0;pin='';draw()},del(){pin=pin.slice(0,-1);draw()},close(){$('dlg').close()},clr:pad,
  out(){show('나가기','<p style="font-size:18px;margin-bottom:22px">다시 들어올 때 숫자 6자리가 필요합니다</p><div class="pair even"><button class="bt" data-a="close">취소</button><button class="bt w" data-a="bye">나가기</button></div>')},bye(){name='';setSig('');auth.signOut()},
+ async reup(){const b=document.querySelector('[data-a=reup]');b.disabled=true;b.textContent='보내는 중';await syncPen(me.id);say(penBad?'전달하지 못했습니다. 선생님께 알려주세요':'서명 전달됨',!penBad);redraw()},
  mk(){pen('','서명 만들기')},
  async save(){if(!ink)return say('서명이 비어 있습니다');const i=A.id,b=document.querySelector('[data-a=save]');if(b.disabled)return;const img=crop($('cv')),kept=setSig(img);if(!i){$('dlg').close();draw();return say(kept?'서명 저장됨':'이 휴대폰에는 서명을 저장할 수 없습니다',kept)}b.disabled=true;if(await saveSign(i,img)){$('dlg').close();draw();snap();setTimeout(()=>say('서명 저장됨',1),420)}else if(b.isConnected)b.disabled=false}};
 const key=k=>{if(busy||pin.length>5)return;pin+=k;draw();if(pin.length==6)enter()};
@@ -117,5 +119,5 @@ $('dlg').addEventListener('close',()=>dlg=view=null);
 document.addEventListener('change',x=>{if(x.target.id!='pf'||up)return;const F=[...x.target.files];if(F.length)upload(F)});
 addEventListener('beforeunload',e=>{if(up)e.preventDefault()});
 addEventListener('online',net);addEventListener('offline',net);net();
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&phase=='on'){const t=TODAY;today();if(t!=TODAY)draw()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&phase=='on'){const t=TODAY;today();if(t!=TODAY)draw();if(ls(sigKey()+'.up'))syncPen(me.id)}});
 draw();
