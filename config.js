@@ -26,3 +26,14 @@ async function mailOf(name) {
   const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('girok27|' + nameKey(name)));
   return [...new Uint8Array(h)].slice(0, 16).map(x => x.toString(16).padStart(2, '0')).join('') + '@girok27.example.com';
 }
+// 안내 창(popover) 기능이 없는 휴대폰에서도 같은 코드가 돌아가게 채워 준다 (아이폰 iOS 16 이하, 오래된 앱 안 브라우저)
+if (!HTMLElement.prototype.showPopover) {
+  const matches = Element.prototype.matches;
+  Element.prototype.matches = function (q) { return q === ':popover-open' ? !this.hidden : matches.call(this, q); };
+  HTMLElement.prototype.showPopover = function () {
+    // 열려 있는 창 위에 보이려면 그 창 안에 있어야 한다
+    (document.querySelector('dialog[open]') || document.body).append(this); this.style.zIndex = 60; this.hidden = false;
+  };
+  HTMLElement.prototype.hidePopover = function () { this.hidden = true; document.body.append(this); };
+  document.querySelectorAll('[popover]').forEach(e => { e.hidden = true; e.removeAttribute('popover'); });
+}

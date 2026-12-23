@@ -1,6 +1,6 @@
 'use strict';
 const {auth,root}=start27('youth');
-const $=i=>document.getElementById(i),WD='일월화수목금토',NF=30,pad2=n=>String(n).padStart(2,'0');
+const $=i=>document.getElementById(i),TOAST=$('toast'),IRIS=$('iris'),WD='일월화수목금토',NF=30,pad2=n=>String(n).padStart(2,'0');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const P={home:'M4 10.500 12 4l8 6.500V20h-5.500v-6h-5v6H4z',plan:'M4 6h16v14H4zM4 10.500h16M8.500 3.500V8M15.500 3.500V8',pic:'M3 7.500h4.500L9 5h6l1.500 2.500H21V19H3zM12 16.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7z',me:'M12 11.500a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.500 20.500c0-4 3.300-6 7.500-6s7.500 2 7.500 6',clock:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.500V12l3 2',pin:'M12 21s7-6 7-11.500A7 7 0 0 0 5 9.500C5 15 12 21 12 21zM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z',x:'M6 6l12 12M18 6 6 18',memo:'M5 4h14v16H5zM8.500 9h7M8.500 13h7',촬영팀:'M3 7h12v10H3zM15 10.500l6-3v9l-6-3',중계팀:'M6 4v16M12 4v16M18 4v16M3.500 9h5M9.500 15h5M15.500 7.500h5',사진팀:'M3 7.500h4.500L9 5h6l1.500 2.500H21V19H3zM12 16.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7z',편집팀:'M3 6h18v12H3zM3 10h18M9 10v8M15 6v4M12.500 13.500h5'},ic=n=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
 P.ok='M5 12.5 10 17.5 19.5 7';const TEAMS=['촬영팀','중계팀','사진팀','편집팀'],LV=['루키','프로듀서','디렉터'],VT=[['yes','참석'],['maybe','미정'],['no','불참']],ROLES=['캠 1','캠 2','비디오 믹서','OBS 송출','사진','편집'],ST={ok:'출석',late:'지각',no:'결석'};
@@ -11,7 +11,7 @@ const dt=x=>{const[y,m,d]=x.split('-').map(Number);return new Date(y,m-1,d)},fd=
 const mins=t=>{const[h,m]=(t||'0:0').split(':').map(Number);return h*60+m},hrs=e=>e.from&&e.to?Math.max(0,Math.min(8,Math.floor((mins(e.to)-mins(e.from))/30)/2)):0;
 const role=e=>ROLES.filter(r=>e.role?.[r]?.id===me.id).join(', '),lvn=()=>LV[me.lv-1]?me.lv:1;
 const still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
-const say=(t,ok)=>{const x=$('toast');clearTimeout(tt);if(x.matches(':popover-open'))x.hidePopover();x.innerHTML=(ok?ic('ok'):'')+`<span>${esc(t)}</span>`;x.showPopover();tt=setTimeout(()=>x.matches(':popover-open')&&x.hidePopover(),3000)};
+const say=(t,ok)=>{const x=TOAST;clearTimeout(tt);if(x.matches(':popover-open'))x.hidePopover();x.innerHTML=(ok?ic('ok'):'')+`<span>${esc(t)}</span>`;x.showPopover();tt=setTimeout(()=>x.matches(':popover-open')&&x.hidePopover(),3000)};
 const FR=[];let fr=0;const paint=f=>{fr=f;const c=$('ln');if(!c)return;const k=Math.max(0,Math.min(NF-1,Math.round(f)));let b=-1;for(let d=0;d<NF&&b<0;d++)for(const j of[k-d,k+d])if(b<0&&FR[j]?.naturalWidth)b=j;if(b<0||c.dataset.f==b)return;c.dataset.f=b;c.getContext('2d').drawImage(FR[b],0,0,1600,750)};
 for(let i=0;i<NF;i++){const m=new Image;m.onload=()=>paint(fr);m.src=`img/f/${pad2(i)}.jpg`;FR.push(m)}
 const lens='<div class="lens"><canvas id="ln" width="1600" height="750" aria-hidden="true"></canvas></div>';
@@ -26,7 +26,11 @@ const V={
  me(){const n=lvn(),L=E.filter(e=>my.att[e.id]),W=L.filter(went);return `<section class="me l${n}">${ic(TEAMS.includes(me.team)?me.team:TEAMS[0])}<h1>${esc(me.name)}</h1><p>${esc(me.team)} ${LV[n-1]}</p></section><div class="lad l${n}">${LV.map((t,i)=>`<span class="${i+1==n?'on':''}">${t}</span>`).join('')}</div><div class="two"><div><span class="m">봉사시간</span><b>${W.reduce((a,e)=>a+hrs(e),0)}<small>시간</small></b></div><div><span class="m">출석률</span><b>${L.length?Math.round(W.length/L.length*100)+'<small>%</small>':'-'}</b></div></div><div class="pad"><h2>활동 기록</h2>${[...L].reverse().map(e=>`<div class="li"><span class="dt"><b>${dt(e.date).getDate()}</b>${dt(e.date).getMonth()+1}월</span><span><h3>${esc(e.title)}</h3><span class="m">${went(e)?hrs(e)+'시간':'-'}</span></span><span class="st ${my.att[e.id]=='no'?'n':''}">${ST[my.att[e.id]]||''}</span></div>`).join('')||'<p class="m" style="margin-top:14px">기록 없음</p>'}</div>`}
 };
 const login=()=>!step?`${lens}<form class="lg" id="lf"><h1>기록 2027</h1><label class="nmf"><input id="nm" aria-label="이름" placeholder="이름" value="${esc(name)}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" maxlength="20"></label><button class="bt w">다음</button></form>`:`<div class="pad ${busy?'busy':''}"><h1>${esc(name)}</h1><p class="m" style="margin-top:12px">숫자 6자리</p><div class="pin" role="status" aria-label="${pin.length}자리 입력">${[0,1,2,3,4,5].map(i=>`<i class="${i<pin.length?'f':''}"></i>`).join('')}</div><div class="key">${[1,2,3,4,5,6,7,8,9].map(k=>`<button data-k="${k}">${k}</button>`).join('')}<button class="z" data-a="back">이름 변경</button><button data-k="0">0</button><button class="z" data-a="del">지우기</button></div></div>`;
-const wait=()=>stuck?'<div class="pad"><h1>인터넷 연결 없음</h1><button class="bt w" style="margin-top:24px" data-a="again">다시 시도</button></div>':'';
+const wait=()=>stuck?'<div class="pad"><h1>인터넷 연결 없음</h1><button class="bt w" style="margin-top:24px" data-a="again">다시 시도</button></div>':'<div class="pad"><p class="m" role="status">불러오는 중</p></div>';
+// 무엇이든 멈추면 검은 화면 대신 이유와 다시 시도를 보여준다
+const oops=e=>{const m=String(e?.message||e||'');console.warn(e);if(phase=='login'||$('main').querySelector('h1'))return;$('main').innerHTML=`<div class="pad"><h1>열지 못했습니다</h1><p class="m" style="margin:14px 0 24px">${esc(m)}</p><button class="bt w" data-a="again">다시 시도</button></div>`};
+addEventListener('error',x=>oops(x.error||x.message));addEventListener('unhandledrejection',x=>oops(x.reason));
+let slow=0;
 const draw=()=>{today();const ex=$('evs')?.scrollLeft;const on=phase=='on',F=document.activeElement,D=F?.dataset&&Object.keys(F.dataset).length?[...F.attributes].filter(x=>x.name.startsWith('data-')).map(x=>`[${x.name}="${CSS.escape(x.value)}"]`).join(''):'';
  $('nav').hidden=$('who').hidden=!on;$('main').innerHTML=on?V[tab]():phase=='login'?login():wait();if(phase=='login')paint(8);
  $('nav').innerHTML=[['home','홈'],['plan','일정'],['pic','사진'],['me','내 기록']].map(([k,t])=>`<button data-tab="${k}" ${k==tab?'aria-current="page"':''}>${ic(k)}${t}</button>`).join('');
@@ -39,7 +43,7 @@ const detail=i=>{const e=E.find(e=>e.id==i);if(!e)return $('dlg').close();show(e
 const refresh=()=>{draw();if(dlg)detail(dlg)};
 const pad=()=>{const c=$('cv'),r=devicePixelRatio||1;c.width=c.clientWidth*r;c.height=c.clientHeight*r;const g=c.getContext('2d');g.scale(r,r);g.lineWidth=4;g.lineCap=g.lineJoin='round';g.strokeStyle='#111';ink=false;let on=false;const p=e=>{const b=c.getBoundingClientRect();return[(e.clientX-b.left)*c.clientWidth/b.width,(e.clientY-b.top)*c.clientHeight/b.height]};c.onpointerdown=e=>{on=true;c.setPointerCapture(e.pointerId);g.beginPath();g.moveTo(...p(e))};c.onpointermove=e=>{if(on){g.lineTo(...p(e));g.stroke();ink=true}};c.onpointerup=c.onpointercancel=()=>on=false};
 const crop=c=>{const g=c.getContext('2d'),w=c.width,h=c.height,d=g.getImageData(0,0,w,h).data;let a=w,b=h,x=0,y=0;for(let j=0;j<h;j+=2)for(let i=0;i<w;i+=2)if(d[(j*w+i)*4+3]){a=Math.min(a,i);b=Math.min(b,j);x=Math.max(x,i);y=Math.max(y,j)}const m=12,o=document.createElement('canvas'),W=x-a+m*2,H=y-b+m*2,s=Math.min(1,360/W);o.width=W*s;o.height=H*s;o.getContext('2d').drawImage(c,a-m,b-m,W,H,0,0,W*s,H*s);return o.toDataURL()};
-const snap=()=>{if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const I=$('iris');I.innerHTML=`<svg viewBox="-500 -500 1000 1000" preserveAspectRatio="xMidYMid slice">${[...Array(8)].map((_,i)=>`<path style="--a:${i*45}deg" d="M-30 0 1000-420 1000 640z"/>`).join('')}</svg>`;I.showPopover();setTimeout(()=>I.hidePopover(),540)};
+const snap=()=>{if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const I=IRIS;I.innerHTML=`<svg viewBox="-500 -500 1000 1000" preserveAspectRatio="xMidYMid slice">${[...Array(8)].map((_,i)=>`<path style="--a:${i*45}deg" d="M-30 0 1000-420 1000 640z"/>`).join('')}</svg>`;I.showPopover();setTimeout(()=>I.hidePopover(),540)};
 
 // ── 저장 ─────────────────────────────────────────────
 let sending=0;const net=()=>{const t=!navigator.onLine?'인터넷 연결 없음':sending&&net.late?'저장 중':'';$('net').hidden=!t;$('net').textContent=t};
@@ -78,12 +82,12 @@ const kick=()=>{if(phase=='login')return;auth.signOut();say('다시 로그인해
 const fail=e=>{console.warn(e);if(e.code=='permission-denied')kick()};
 const LIVE={includeMetadataChanges:true};
 function follow(id){mid=id;off.forEach(f=>f());off=[];const got=new Set,need=5;
- const ok=k=>{got.add(k);if(got.size<need)return;if(phase!='on'){phase='on';stuck=false;tab='home';if($('toast').matches(':popover-open'))$('toast').hidePopover();draw();scrollTo(0,0)}else refresh()};
+ const ok=k=>{got.add(k);if(got.size<need)return;if(phase!='on'){phase='on';stuck=false;tab='home';if(TOAST.matches(':popover-open'))TOAST.hidePopover();draw();scrollTo(0,0)}else refresh()};
  const on=(k,q,f)=>{let was='';off.push(q.onSnapshot(LIVE,s=>{if(!got.has(k)&&s.metadata.fromCache){stuck=true;if(phase=='wait')draw();return}const n=f(s);if(n===false)return;const j=JSON.stringify(n);if(got.has(k)&&j===was)return;was=j;ok(k)},fail))};
  on('me',root.collection('profiles').doc(id),s=>{if(!s.exists){if(!s.metadata.fromCache)kick();return false}return me={...s.data(),id}});
  on('events',root.collection('events'),s=>E=s.docs.map(d=>({...d.data(),id:d.id})).filter(e=>!e.gone).sort((a,b)=>(a.date+a.from).localeCompare(b.date+b.from)));
  for(const[k,f]of[['votes','v'],['att','st'],['sigs','at']])on(k,root.collection(k).where('mid','==',id),s=>my[k]=Object.fromEntries(s.docs.map(d=>[d.data().eid,d.data()[f]])))}
-auth.onAuthStateChanged(u=>{clear();stuck=false;pin='';if(!u){phase='login';step=0;return draw()}phase='wait';draw();
+auth.onAuthStateChanged(u=>{clear();stuck=false;pin='';if(!u){phase='login';step=0;return draw()}phase='wait';draw();clearTimeout(slow);slow=setTimeout(()=>{if(phase=='wait'){stuck=true;draw()}},15000);
  offMe=root.collection('users').doc(u.uid).onSnapshot(LIVE,s=>{if(!s.exists){if(s.metadata.fromCache){stuck=true;draw()}else kick();return}const m=s.data().mid;if(m!=mid)follow(m)},fail)});
 
 const A={async delp(){const b=document.querySelector('[data-a=delp]'),id=view;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='한 번 더 누르면 삭제';b.classList.add('red');return}b.disabled=true;const w=root.firestore.batch();w.delete(root.collection('photos').doc(id));w.delete(root.collection('full').doc(id));if(await send(()=>w.commit())){if(view==id)$('dlg').close();say('사진 삭제됨',1)}else b.disabled=false},again:()=>location.reload(),back(){step=0;pin='';draw()},del(){pin=pin.slice(0,-1);draw()},close(){$('dlg').close()},clr:pad,

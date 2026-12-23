@@ -1,6 +1,6 @@
 'use strict';
 const {db:db27,root:root27}=start27();
-const $=i=>document.getElementById(i),YEAR='2027';
+const $=i=>document.getElementById(i),TOAST=$('toast'),IRIS=$('iris'),YEAR='2027';
 let TODAY='';const today=()=>{const d=new Date();TODAY=[d.getFullYear(),pad2(d.getMonth()+1),pad2(d.getDate())].join('-')};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const P={home:'M4 10.500 12 4l8 6.500V20h-5.500v-6h-5v6H4z',plan:'M4 6h16v14H4zM4 10.500h16M8.500 3.500V8M15.500 3.500V8',members:'M9 11.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 20c0-3.500 2.900-5.500 6.500-5.500s6.500 2 6.500 5.500M16 5a3.300 3.300 0 0 1 0 6.200M18 14.900c2.200.7 3.500 2.500 3.500 5.100',stats:'M4 4.500h16v15H4zM4 9.500h16M4 14.500h16M10 4.500v15',clock:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.500V12l3 2',pin:'M12 21s7-6 7-11.500A7 7 0 0 0 5 9.500C5 15 12 21 12 21zM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z',next:'m9.500 6 6 6-6 6',prev:'m14.500 6-6 6 6 6',x:'M6 6l12 12M18 6 6 18',plus:'M12 5v14M5 12h14',t0:'M3 7h12v10H3zM15 10.500l6-3v9l-6-3',t1:'M6 4v16M12 4v16M18 4v16M3.500 9h5M9.500 15h5M15.500 7.500h5',t2:'M3 7.500h4.500L9 5h6l1.500 2.500H21V19H3zM12 16.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7z',t3:'M3 6h18v12H3zM3 10h18M9 10v8M15 6v4M12.500 13.500h5',pen:'M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19z'};
@@ -25,7 +25,7 @@ const NF=30,FR=[];let fr0=0;const load=()=>{if(FR.length)return;for(let i=0;i<NF
 const paint=f=>{fr0=f;const c=document.querySelector('.hero canvas.ln');if(!c)return;let k=Math.max(0,Math.min(NF-1,Math.round(f))),b=-1;for(let d=0;d<NF&&b<0;d++)for(const j of[k-d,k+d])if(b<0&&FR[j]?.complete&&FR[j].naturalWidth)b=j;if(b<0||c.dataset.f==b)return;c.dataset.f=b;c.getContext('2d').drawImage(FR[b],0,0,1600,750)};
 const sweep=()=>{if(still())return;const w=$('wipe3');w.className='';void w.offsetWidth;w.className='go'};
 const go=r=>{if(route()!=r&&['home','plan','members','stats'].includes(r)||r.startsWith('a-')&&!route().startsWith('a-'))sweep();if(route()!=r)location.hash=r;draw();scrollTo(0,0)};
-const say=(t,back)=>{undo=back||null;const T=$('toast');T.innerHTML=`<span>${esc(t)}</span>${back?'<button data-a="undo">되돌리기</button>':''}`;if(T.matches(':popover-open'))T.hidePopover();T.showPopover();clearTimeout(tt);tt=setTimeout(()=>T.matches(':popover-open')&&T.hidePopover(),5000)};
+const say=(t,back)=>{undo=back||null;const T=TOAST;T.innerHTML=`<span>${esc(t)}</span>${back?'<button data-a="undo">되돌리기</button>':''}`;if(T.matches(':popover-open'))T.hidePopover();T.showPopover();clearTimeout(tt);tt=setTimeout(()=>T.matches(':popover-open')&&T.hidePopover(),5000)};
 const keep=()=>{const b=flat(D);let a;queueMicrotask(()=>a=flat(D));return()=>{const c=flat(D);for(const k of new Set([...Object.keys(a),...Object.keys(b)]))if(a[k]!==b[k])b[k]===undefined?delete c[k]:c[k]=b[k];D=grow(c);draw()}};
 const sub=m=>[m.school,m.grade?m.grade+'학년':''].filter(Boolean).join(' ');
 const facts=e=>`<div class="facts"><div>${ic('clock')}${esc(e.from)} ~ ${esc(e.to)}</div><div>${ic('pin')}${esc(e.place||'장소 미정')}</div></div>`;
@@ -90,10 +90,10 @@ const open=(kind,id,who,vals)=>{dlg={kind,id,who};const[h,c='']=K[kind](id),x=$(
 const pad=()=>{const c=$('cv'),r=devicePixelRatio||1;c.width=c.clientWidth*r;c.height=c.clientHeight*r;const g=c.getContext('2d');g.scale(r,r);g.lineWidth=4;g.lineCap=g.lineJoin='round';g.strokeStyle='#111';ink=false;let on=false;const p=e=>{const b=c.getBoundingClientRect();return[(e.clientX-b.left)*c.clientWidth/b.width,(e.clientY-b.top)*c.clientHeight/b.height]};c.onpointerdown=e=>{on=true;c.setPointerCapture(e.pointerId);g.beginPath();g.moveTo(...p(e))};c.onpointermove=e=>{if(on){g.lineTo(...p(e));g.stroke();ink=true}};c.onpointerup=c.onpointercancel=()=>on=false};
 const crop=c=>{const g=c.getContext('2d'),w=c.width,h=c.height,d=g.getImageData(0,0,w,h).data;let a=w,b=h,x=0,y=0;for(let j=0;j<h;j+=2)for(let i=0;i<w;i+=2)if(d[(j*w+i)*4+3]){a=Math.min(a,i);b=Math.min(b,j);x=Math.max(x,i);y=Math.max(y,j)}const m=12,o=document.createElement('canvas'),W=x-a+m*2,H=y-b+m*2,s=Math.min(1,360/W);o.width=W*s;o.height=H*s;o.getContext('2d').drawImage(c,a-m,b-m,W,H,0,0,W*s,H*s);return o.toDataURL()};
 const shut=()=>{$('dlg').close();dlg=null};
-const snap=()=>{if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const I=$('iris');I.innerHTML=`<svg viewBox="-500 -500 1000 1000" preserveAspectRatio="xMidYMid slice">${[...Array(8)].map((_,i)=>`<path style="--a:${i*45}deg" d="M-30 0 1000-420 1000 640z"/>`).join('')}</svg>`;I.showPopover();setTimeout(()=>I.hidePopover(),540)};
+const snap=()=>{if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const I=IRIS;I.innerHTML=`<svg viewBox="-500 -500 1000 1000" preserveAspectRatio="xMidYMid slice">${[...Array(8)].map((_,i)=>`<path style="--a:${i*45}deg" d="M-30 0 1000-420 1000 640z"/>`).join('')}</svg>`;I.showPopover();setTimeout(()=>I.hidePopover(),540)};
 const A={
  login,out(){firebase.auth().signOut()},print(){window.print()},
- undo(){undo?.();$('toast').hidePopover()},close:shut,newM:()=>open('M'),newE:()=>open('E'),editE:()=>open('E',cur().id),editM:()=>open('M',dlg.id),clr:pad,sheet:()=>open('P',cur().id),stu:()=>open('T',cur().id),
+ undo(){undo?.();TOAST.hidePopover()},close:shut,newM:()=>open('M'),newE:()=>open('E'),editE:()=>open('E',cur().id),editM:()=>open('M',dlg.id),clr:pad,sheet:()=>open('P',cur().id),stu:()=>open('T',cur().id),
  all(){const e=cur(),b=keep(),L=roster(e).filter(m=>!e.att[m.id]);L.forEach(m=>e.att[m.id]='ok');draw();say(L.length?`${L.length}명 출석 처리`:'남은 회원 없음',L.length&&b)},
  up(){const b=keep(),m=mem(dlg.id);m.lv=lvn(m)+1;open('V',m.id);draw();say(`${m.name} ${LV[m.lv-1]} 승급`,b)},
  delM(){const b=keep(),i=dlg.id,n=mem(i).name;mem(i).gone=1;shut();draw();say(`${n} 삭제`,b)},
