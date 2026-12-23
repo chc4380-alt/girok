@@ -18,8 +18,14 @@ const lens='<div class="lens"><canvas id="ln" width="1600" height="750" aria-hid
 const facts=e=>`<div class="fa"><div>${ic('clock')}${esc(e.from)} ~ ${esc(e.to)}</div><div>${ic('pin')}${esc(e.place||'장소 미정')}</div>${e.memo?`<div>${ic('memo')}<span style="white-space:pre-line">${esc(e.memo)}</span></div>`:''}</div>`;
 const vote=e=>`<div class="vt" role="group" aria-label="참석투표">${VT.map(([k,t])=>`<button data-v="${k}" data-e="${esc(e.id)}" aria-pressed="${my.votes[e.id]==k}">${t}</button>`).join('')}</div>`;
 const sign=e=>e.date==TODAY?my.sigs[e.id]?'<button class="bt" disabled>서명 완료</button>':`<button class="bt y" data-sign="${esc(e.id)}">서명하기</button>`:'';
-// 미리 만든 서명은 이 휴대폰에만 둔다. 나가기를 누르면 지운다
-const sigKey=()=>'girok27.sign.'+me.id,mySig=()=>{try{const s=localStorage.getItem(sigKey())||'';return /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(s)?s:''}catch{return ''}},setSig=s=>{try{s?localStorage.setItem(sigKey(),s):localStorage.removeItem(sigKey());return true}catch{return false}};
+// 미리 만든 서명은 이 휴대폰과 pens/{회원} 에 둔다. pens 는 본인과 직원만 읽고, 직원은 깜빡한 회원의 서명부에 대신 넣을 때 쓴다
+const PNG=/^data:image\/png;base64,[A-Za-z0-9+/=]+$/,sigKey=(i=me.id)=>'girok27.sign.'+i,ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';v?localStorage.setItem(k,v):localStorage.removeItem(k);return true}catch{return v===undefined?'':false}};
+const mySig=i=>{const s=ls(sigKey(i));return PNG.test(s)?s:''};
+// 아직 못 올린 서명은 .up 표시를 남겨 다음에 열 때 다시 올린다
+async function upPen(i,img){await root.collection('pens').doc(i).set({mid:i,img});if(mySig(i)==img)ls(sigKey(i)+'.up','')}
+const setSig=s=>{const i=me.id,k=ls(sigKey(i),s);ls(sigKey(i)+'.up',s?'1':'');if(s)upPen(i,s).catch(e=>console.warn(e));return k};
+async function syncPen(i){try{const d=await root.collection('pens').doc(i).get({source:'server'}),s=mySig(i);if(mid!=i)return;
+ if(s&&(!d.exists||ls(sigKey(i)+'.up')))await upPen(i,s);else if(d.exists&&PNG.test(d.data().img)&&d.data().img!=s){ls(sigKey(i),d.data().img);if(phase=='on')refresh()}}catch(e){console.warn(e)}}
 const mys=()=>{const s=mySig();return s?`<div class="mys"><span>내 서명</span><img alt="내 서명" src="${s}"><button class="tx" data-a="mk">다시 만들기</button></div>`:''},mkBar=()=>mySig()?'':'<div class="mkb"><span>활동 날 한 번에 서명</span><button class="bt" data-a="mk">서명 만들기</button></div>';
 const V={
  home(){const L=next();return mkBar()+lens+(L.length?`<div class="car" id="car">${L.map(e=>`<article aria-label="${esc(e.title)}"><span class="tag ${e.date==TODAY?'now':''}">${e.date==TODAY?'오늘 ':''}${fd(e.date)}</span><h1>${esc(e.title)}</h1>${facts(e)}<div class="mine">내 역할<b>${role(e)||'미정'}</b></div>${vote(e)}${sign(e)}</article>`).join('')}</div>${L.length>1?`<div class="dots">${L.slice(0,7).map((e,i)=>`<button data-dot="${i}" aria-label="${esc(e.title)}"><i></i></button>`).join('')}</div>`:''}`:'<div class="none"><h1>다음 일정 없음</h1></div>')+mys()},
@@ -89,11 +95,11 @@ function follow(id){mid=id;off.forEach(f=>f());off=[];const got=new Set,need=5;
  const on=(k,q,f)=>{let was='';off.push(q.onSnapshot(LIVE,s=>{if(!got.has(k)&&s.metadata.fromCache){stuck=true;if(phase=='wait')draw();return}const n=f(s);if(n===false)return;const j=JSON.stringify(n);if(got.has(k)&&j===was)return;was=j;ok(k)},fail))};
  on('me',root.collection('profiles').doc(id),s=>{if(!s.exists){if(!s.metadata.fromCache)kick();return false}return me={...s.data(),id}});
  on('events',root.collection('events'),s=>E=s.docs.map(d=>({...d.data(),id:d.id})).filter(e=>!e.gone).sort((a,b)=>(a.date+a.from).localeCompare(b.date+b.from)));
- for(const[k,f]of[['votes','v'],['att','st'],['sigs','at']])on(k,root.collection(k).where('mid','==',id),s=>my[k]=Object.fromEntries(s.docs.map(d=>[d.data().eid,d.data()[f]])))}
+ for(const[k,f]of[['votes','v'],['att','st'],['sigs','at']])on(k,root.collection(k).where('mid','==',id),s=>my[k]=Object.fromEntries(s.docs.map(d=>[d.data().eid,d.data()[f]])));syncPen(id)}
 auth.onAuthStateChanged(u=>{clear();stuck=false;pin='';if(!u){phase='login';step=0;return draw()}phase='wait';draw();clearTimeout(slow);slow=setTimeout(()=>{if(phase=='wait'){stuck=true;draw()}},15000);
  offMe=root.collection('users').doc(u.uid).onSnapshot(LIVE,s=>{if(!s.exists){if(s.metadata.fromCache){stuck=true;draw()}else kick();return}const m=s.data().mid;if(m!=mid)follow(m)},fail)});
 
-const pen=(id,title)=>{dlg=null;A.id=id;show(title,'<canvas id="cv"></canvas><div class="pair"><button class="bt" data-a="clr">다시</button><button class="bt w" data-a="save">저장</button></div>');pad()};
+const pen=(id,title)=>{dlg=null;A.id=id;show(title,'<canvas id="cv"></canvas><div class="pair"><button class="bt" data-a="clr">다시</button><button class="bt w" data-a="save">저장</button></div><p class="m" style="margin-top:14px">서명을 깜빡한 날에는 선생님이 이 서명을 대신 넣을 수 있습니다</p>');pad()};
 async function tapSign(i,img,b){if(b.disabled)return;b.disabled=true;b.textContent='저장 중';if(await saveSign(i,img)){if($('dlg').open)$('dlg').close();draw();snap();setTimeout(()=>say('서명 저장됨',1),420)}else refresh()}
 const A={async delp(){const b=document.querySelector('[data-a=delp]'),id=view;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='한 번 더 누르면 삭제';b.classList.add('red');return}b.disabled=true;const w=root.firestore.batch();w.delete(root.collection('photos').doc(id));w.delete(root.collection('full').doc(id));if(await send(()=>w.commit())){if(view==id)$('dlg').close();say('사진 삭제됨',1)}else b.disabled=false},again:()=>location.reload(),back(){step=0;pin='';draw()},del(){pin=pin.slice(0,-1);draw()},close(){$('dlg').close()},clr:pad,
  out(){show('나가기','<p style="font-size:18px;margin-bottom:22px">다시 들어올 때 숫자 6자리가 필요합니다</p><div class="pair even"><button class="bt" data-a="close">취소</button><button class="bt w" data-a="bye">나가기</button></div>')},bye(){name='';setSig('');auth.signOut()},

@@ -119,3 +119,4 @@ button.li:hover{background:#fff;color:#000}button.li:hover .m,button.li:hover .d
 @media(max-width:760px){.phg{grid-template-columns:1fr 1fr}.bigp{height:52dvh}}
 @media(max-width:760px){.band .in:has([data-a=pho]){display:block}.band .row:has(>[data-a=pho]){display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:20px}}
 #toast[hidden],#iris[hidden]{display:none!important}
+.pen{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:12px}.pen img{height:72px;max-width:55%;object-fit:contain;background:#fff;padding:8px 14px}#pen:not(:empty){margin-bottom:16px}
