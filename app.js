@@ -3,7 +3,7 @@ const {auth,root}=start27('youth');
 const $=i=>document.getElementById(i),WD='일월화수목금토',NF=30,pad2=n=>String(n).padStart(2,'0');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const P={home:'M4 10.500 12 4l8 6.500V20h-5.500v-6h-5v6H4z',plan:'M4 6h16v14H4zM4 10.500h16M8.500 3.500V8M15.500 3.500V8',pic:'M3 7.500h4.500L9 5h6l1.500 2.500H21V19H3zM12 16.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7z',me:'M12 11.500a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.500 20.500c0-4 3.300-6 7.500-6s7.500 2 7.500 6',clock:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.500V12l3 2',pin:'M12 21s7-6 7-11.500A7 7 0 0 0 5 9.500C5 15 12 21 12 21zM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z',x:'M6 6l12 12M18 6 6 18',memo:'M5 4h14v16H5zM8.500 9h7M8.500 13h7',촬영팀:'M3 7h12v10H3zM15 10.500l6-3v9l-6-3',중계팀:'M6 4v16M12 4v16M18 4v16M3.500 9h5M9.500 15h5M15.500 7.500h5',사진팀:'M3 7.500h4.500L9 5h6l1.500 2.500H21V19H3zM12 16.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7z',편집팀:'M3 6h18v12H3zM3 10h18M9 10v8M15 6v4M12.500 13.500h5'},ic=n=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
-const TEAMS=['촬영팀','중계팀','사진팀','편집팀'],LV=['루키','프로듀서','디렉터'],VT=[['yes','참석'],['maybe','미정'],['no','불참']],ROLES=['캠 1','캠 2','비디오 믹서','OBS 송출','사진','편집'],ST={ok:'출석',late:'지각',no:'결석'};
+P.ok='M5 12.5 10 17.5 19.5 7';const TEAMS=['촬영팀','중계팀','사진팀','편집팀'],LV=['루키','프로듀서','디렉터'],VT=[['yes','참석'],['maybe','미정'],['no','불참']],ROLES=['캠 1','캠 2','비디오 믹서','OBS 송출','사진','편집'],ST={ok:'출석',late:'지각',no:'결석'};
 let TODAY='';const today=()=>{const d=new Date();TODAY=[d.getFullYear(),pad2(d.getMonth()+1),pad2(d.getDate())].join('-')};today();
 // phase: wait 여는 중, login 로그인 전, on 로그인됨
 let phase='wait',me=null,E=[],my={votes:{},att:{},sigs:{}},tab='home',atId=null,dlg=null,tt,ink=false,name='',pin='',step=0,busy=false,stuck=false;
@@ -11,7 +11,7 @@ const dt=x=>{const[y,m,d]=x.split('-').map(Number);return new Date(y,m-1,d)},fd=
 const mins=t=>{const[h,m]=(t||'0:0').split(':').map(Number);return h*60+m},hrs=e=>e.from&&e.to?Math.max(0,Math.min(8,Math.floor((mins(e.to)-mins(e.from))/30)/2)):0;
 const role=e=>ROLES.filter(r=>e.role?.[r]?.id===me.id).join(', '),lvn=()=>LV[me.lv-1]?me.lv:1;
 const still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
-const say=t=>{const x=$('toast');clearTimeout(tt);if(x.matches(':popover-open'))x.hidePopover();x.textContent=t;x.showPopover();tt=setTimeout(()=>x.matches(':popover-open')&&x.hidePopover(),3000)};
+const say=(t,ok)=>{const x=$('toast');clearTimeout(tt);if(x.matches(':popover-open'))x.hidePopover();x.innerHTML=(ok?ic('ok'):'')+`<span>${esc(t)}</span>`;x.showPopover();tt=setTimeout(()=>x.matches(':popover-open')&&x.hidePopover(),3000)};
 const FR=[];let fr=0;const paint=f=>{fr=f;const c=$('ln');if(!c)return;const k=Math.max(0,Math.min(NF-1,Math.round(f)));let b=-1;for(let d=0;d<NF&&b<0;d++)for(const j of[k-d,k+d])if(b<0&&FR[j]?.naturalWidth)b=j;if(b<0||c.dataset.f==b)return;c.dataset.f=b;c.getContext('2d').drawImage(FR[b],0,0,1600,750)};
 for(let i=0;i<NF;i++){const m=new Image;m.onload=()=>paint(fr);m.src=`img/f/${pad2(i)}.jpg`;FR.push(m)}
 const lens='<div class="lens"><canvas id="ln" width="1600" height="750" aria-hidden="true"></canvas></div>';
@@ -41,7 +41,7 @@ const snap=()=>{if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
 // ── 저장 ─────────────────────────────────────────────
 let sending=0;const net=()=>{const t=!navigator.onLine?'인터넷 연결 없음':sending&&net.late?'저장 중':'';$('net').hidden=!t;$('net').textContent=t};
 const send=async f=>{sending++;const t=setTimeout(()=>{net.late=1;net()},2500);try{await f();return true}catch(e){console.warn(e);say(e.code=='permission-denied'?'저장할 수 없습니다':'저장하지 못했습니다. 다시 시도해 주세요');return false}finally{clearTimeout(t);if(!--sending)net.late=0;net()}};
-const saveVote=async(i,v)=>{if(await send(()=>root.collection('votes').doc(i+'_'+me.id).set({eid:i,mid:me.id,v})))say(VT.find(x=>x[0]==v)[1]+' 저장')};
+const saveVote=async(i,v)=>{if(await send(()=>root.collection('votes').doc(i+'_'+me.id).set({eid:i,mid:me.id,v})))say(VT.find(x=>x[0]==v)[1]+' 저장됨',1)};
 async function saveSign(i,img){const id=i+'_'+me.id,b=root.firestore.batch(),k={eid:i,mid:me.id};
  b.set(root.collection('ink').doc(id),{...k,img});b.set(root.collection('sigs').doc(id),{...k,at:Date.now()});if(!my.att[i])b.set(root.collection('att').doc(id),{...k,st:'ok'});
  return send(()=>b.commit())}
@@ -67,7 +67,7 @@ auth.onAuthStateChanged(u=>{clear();stuck=false;pin='';if(!u){phase='login';step
 
 const A={again:()=>location.reload(),back(){step=0;pin='';draw()},del(){pin=pin.slice(0,-1);draw()},close(){$('dlg').close()},clr:pad,
  out(){show('나가기','<p style="font-size:18px;margin-bottom:22px">다시 들어올 때 숫자 6자리가 필요합니다</p><div class="pair even"><button class="bt" data-a="close">취소</button><button class="bt w" data-a="bye">나가기</button></div>')},bye(){name='';auth.signOut()},
- async save(){if(!ink)return say('서명이 비어 있습니다');const i=A.id,b=document.querySelector('[data-a=save]');if(b.disabled)return;b.disabled=true;const img=crop($('cv'));if(await saveSign(i,img)){$('dlg').close();draw();snap();setTimeout(()=>say('서명 완료'),420)}else if(b.isConnected)b.disabled=false}};
+ async save(){if(!ink)return say('서명이 비어 있습니다');const i=A.id,b=document.querySelector('[data-a=save]');if(b.disabled)return;b.disabled=true;const img=crop($('cv'));if(await saveSign(i,img)){$('dlg').close();draw();snap();setTimeout(()=>say('서명 저장됨',1),420)}else if(b.isConnected)b.disabled=false}};
 const key=k=>{if(busy||pin.length>5)return;pin+=k;draw();if(pin.length==6)enter()};
 document.addEventListener('click',x=>{const b=x.target.closest('button');if(!b)return;const d=b.dataset;if(d.a)A[d.a]();else if(d.k)key(d.k);
  else if(d.tab){tab=d.tab;draw();scrollTo(0,0)}else if(d.v)saveVote(d.e,d.v);
