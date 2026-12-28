@@ -55,7 +55,7 @@ dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:480px;max-heig
 .skip{display:block;margin:14px auto 0;min-height:48px;padding:0 16px;color:var(--body);text-decoration:underline;text-underline-offset:5px}
 #dlg .ins{margin:0;padding:0}#dlg .ins ol{border-top:0}.ins li i svg{stroke-linecap:round}.ins.h h1{margin-bottom:20px}
 /* 명예의 전당 */
-.hall .hd{display:flex;justify-content:space-between;align-items:center;padding:20px 20px 0;position:relative;z-index:2}.hall .hd h2{font-size:24px}.hall .hd button{min-height:44px;font-size:15px;color:var(--body)}
+.hall .hd{display:flex;justify-content:space-between;align-items:center;padding:20px 20px 0;position:relative;z-index:2}.hall .hd{justify-content:flex-start;gap:20px}.hall .hd button{min-height:44px;font-size:24px;font-weight:900;letter-spacing:-.045em;color:#77777c}.hall .hd [aria-pressed=true]{color:#fff}
 .hall .sw{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin-top:-6px}.hall .sw::-webkit-scrollbar{display:none}
 .hall .sl{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;overflow:clip;position:relative;padding-bottom:8px}
 .hall .sl .hln{width:108%;margin-left:-4%}
@@ -83,3 +83,7 @@ dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:480px;max-heig
 .hall.in .on .ph{animation:ap 1s .18s cubic-bezier(.2,.8,.2,1) both}@keyframes ap{from{clip-path:polygon(50% 50%,50% 50%,50% 50%,50% 50%,50% 50%,50% 50%,50% 50%,50% 50%);rotate:-70deg;scale:1.5}to{clip-path:polygon(30% -22%,70% -22%,122% 30%,122% 70%,70% 122%,30% 122%,-22% 70%,-22% 30%);rotate:0deg;scale:1}}
 .hall.in .on .hln{animation:zz .9s cubic-bezier(.2,.8,.2,1) both}@keyframes zz{from{scale:1.35;filter:blur(14px)}}
 .hall.in .on .cp>*{animation:rise .7s .35s cubic-bezier(.2,.8,.2,1) both}@keyframes rise{from{opacity:0;translate:0 34px}}}
+/* 디렉터 */
+.dirs .dh1{position:relative;overflow:clip;height:min(88vw,420px)}.dirs .dh1 .hln{position:absolute;width:112%;right:-34%;top:-2%}.dirs .dh1::after{content:'';position:absolute;inset:45% 0 0;background:linear-gradient(#0000,#000)}.dirs .dh1 h1{position:absolute;left:20px;bottom:6px;z-index:1;font-size:min(22vw,106px);line-height:.92;letter-spacing:-.05em;margin-left:-.05em}
+.dirs .dr2{padding-top:26px}.dirs .plt b{font-size:min(10vw,46px)}.dirs .plt span{font-size:16px}
+@media(prefers-reduced-motion:no-preference){.dirs.in .dh1 .hln{animation:zz .9s cubic-bezier(.2,.8,.2,1) both}.dirs.in .plt{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}.dirs.in .plt:nth-child(1){animation-delay:.2s}.dirs.in .plt:nth-child(2){animation-delay:.28s}.dirs.in .plt:nth-child(n+3){animation-delay:.36s}}
