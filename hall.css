@@ -1,0 +1,8 @@
+/* 명예의 전당 렌즈: 사진 위에 렌즈 그림을 비쳐 얹는다. 청소년 앱과 관리자 앱이 함께 쓴다 */
+.hln{position:relative;aspect-ratio:1;isolation:isolate;flex:none}
+.hln>*{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hln .ph{inset:20.2%;width:59.6%;height:59.6%;border-radius:50%;object-fit:cover;-webkit-mask:radial-gradient(closest-side,#000 72%,#000a 88%,#0000);mask:radial-gradient(closest-side,#000 72%,#000a 88%,#0000)}
+.hln .gl{mix-blend-mode:screen;border-radius:50%}
+.hln .rg{-webkit-mask:conic-gradient(from 20deg,#fff 0,#fff9 14%,#fff 30%,#fff 46%,#fffc 60%,#fff9 74%,#fff 88%,#fff);mask:conic-gradient(from 20deg,#fff 0,#fff9 14%,#fff 30%,#fff 46%,#fffc 60%,#fff9 74%,#fff 88%,#fff)}
+.hln svg{stroke:none;overflow:visible;width:100%;height:100%;display:block}.hln .tn{transform-origin:50% 50%;transform:rotate(calc(var(--r,0)*1deg))}
+.hln text{font:700 15.500px 'Pretendard Variable',Pretendard,sans-serif;fill:#f1f1f2;letter-spacing:.04em}.hln text.nm{font-weight:900;font-size:19px;letter-spacing:.02em}

@@ -37,3 +37,10 @@ if (!HTMLElement.prototype.showPopover) {
   HTMLElement.prototype.hidePopover = function () { this.hidden = true; document.body.append(this); };
   document.querySelectorAll('[popover]').forEach(e => { e.hidden = true; e.removeAttribute('popover'); });
 }
+// 명예의 전당 렌즈. h: {name, team, lv, ym}, url: 유리 속 사진(없으면 빈 렌즈), base: img 폴더 위치, small: 앞테 글자 없이
+let lens27n = 0;
+function lens27(h, url, base = '', small = false) {
+  const k = 'hr' + lens27n++, lv = [1, 2, 3].includes(+h.lv) ? +h.lv : 1, [y, m] = h.ym.split('-');
+  const T = [['nm', h.name, 0], ['', '기록 ' + y, 270], ['', h.team + ' ' + LV[lv - 1], 90], ['', +m + '월', 180]];
+  return `<div class="hln">${url ? `<img class="ph" alt="" src="${esc(url)}">` : ''}<img class="gl" alt="" src="${base}img/hall/l${lv}.jpg">${small ? '' : `<div class="rg"><svg viewBox="0 0 312 312" aria-hidden="true"><defs><path id="${k}" d="M156 270.5A114.5 114.5 0 1 1 156.01 270.5"/></defs><g class="tn">${T.map(([c, t, a]) => `<g transform="rotate(${a} 156 156)"><text class="${c}" text-anchor="middle"><textPath href="#${k}" startOffset="50%">${esc(t)}</textPath></text></g>`).join('')}${[45, 135, 225, 315].map(a => `<circle cx="156" cy="37" r="${a == 45 ? 3.6 : 1.5}" fill="${a == 45 ? '#ef3b2d' : '#d8d8da'}" transform="rotate(${a} 156 156)"/>`).join('')}</g></svg></div>`}</div>`;
+}
