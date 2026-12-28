@@ -38,9 +38,27 @@ if (!HTMLElement.prototype.showPopover) {
   document.querySelectorAll('[popover]').forEach(e => { e.hidden = true; e.removeAttribute('popover'); });
 }
 // 명예의 전당 렌즈. h: {name, team, lv, ym}, url: 유리 속 사진(없으면 빈 렌즈), base: img 폴더 위치, small: 앞테 글자 없이
+// 사진이 없는 렌즈에는 조리개 날개와 로고를 넣는다. r: 조리개가 열린 크기
+function blades27(r) {
+  const N = 9, R = 98, p = a => [Math.cos(a), Math.sin(a)], V = [], E = [];
+  for (let i = 0; i < N; i++) { const [x, y] = p(i * 2 * Math.PI / N + r / 90); V.push([x * r, y * r]); }
+  for (let i = 0; i < N; i++) {
+    const [ax, ay] = V[(i + N - 1) % N], [bx, by] = V[i], l = Math.hypot(bx - ax, by - ay), dx = (bx - ax) / l, dy = (by - ay) / l, b = bx * dx + by * dy;
+    const t = -b + Math.sqrt(b * b - r * r + R * R); E.push([bx + dx * t, by + dy * t]);
+  }
+  const f = v => v.map(n => n.toFixed(1)).join(' ');
+  return V.map((v, i) => { const j = (i + 1) % N; return `M${f(v)}L${f(E[i])}A${R} ${R} 0 0 1 ${f(E[j])}L${f(V[j])}z`; });
+}
+const iris27 = () => `<svg class="ir" viewBox="-93 -93 186 186" aria-hidden="true"><defs><radialGradient id="irg"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><circle r="60" fill="url(#irg)"/><g transform="translate(-27 -27) scale(.84)"><path d="M14 6H62L49 58H33L42 22H10z" fill="#fff"/><circle cx="17" cy="45" r="13" fill="#ef3b2d"/></g><g class="bl">${blades27(46).map((d, i) => { const k = Math.round(26 + 40 * (.5 + .5 * Math.cos((i - 5.4) * 2 * Math.PI / 9)) ** 2); return `<path d="${d}" fill="rgb(${k} ${k + 1} ${k + 5})" stroke="#8b8d94" stroke-width=".7"/>`; }).join('')}</g></svg>`;
+// 조리개가 닫혔다가 열린다
+function open27(el) {
+  const P = el ? [...el.querySelectorAll('.bl path')] : []; if (!P.length || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const t0 = performance.now(), go = t => { if (!P[0].isConnected) return; const x = Math.min(1, Math.max(0, (t - t0 - 150) / 1300)), e = 1 - (1 - x) ** 4; blades27(3 + 43 * e).forEach((d, i) => P[i].setAttribute('d', d)); if (x < 1) requestAnimationFrame(go); };
+  go(t0); requestAnimationFrame(go);
+}
 let lens27n = 0;
 function lens27(h, url, base = '', small = false) {
   const k = 'hr' + lens27n++, lv = [1, 2, 3].includes(+h.lv) ? +h.lv : 1, [y, m] = h.ym.split('-');
-  const T = [['nm', h.name, 0], ['', '기록 ' + y, 270], ['', h.team + ' ' + LV[lv - 1], 90], ['', +m + '월', 180]];
-  return `<div class="hln">${url ? `<img class="ph" alt="" src="${esc(url)}">` : ''}<img class="gl" alt="" src="${base}img/hall/l${lv}.jpg">${small ? '' : `<div class="rg"><svg viewBox="0 0 312 312" aria-hidden="true"><defs><path id="${k}" d="M156 270.5A114.5 114.5 0 1 1 156.01 270.5"/></defs><g class="tn">${T.map(([c, t, a]) => `<g transform="rotate(${a} 156 156)"><text class="${c}" text-anchor="middle"><textPath href="#${k}" startOffset="50%">${esc(t)}</textPath></text></g>`).join('')}${[45, 135, 225, 315].map(a => `<circle cx="156" cy="37" r="${a == 45 ? 3.6 : 1.5}" fill="${a == 45 ? '#ef3b2d' : '#d8d8da'}" transform="rotate(${a} 156 156)"/>`).join('')}</g></svg></div>`}</div>`;
+  const T = h.ring || [['nm', h.name, 0], ['', '기록 ' + y, 270], ['', h.team + ' ' + LV[lv - 1], 90], ['', +m + '월', 180]];
+  return `<div class="hln">${url ? `<img class="ph" alt="" src="${esc(url)}">` : small ? '' : iris27()}<img class="gl" alt="" src="${base}img/hall/l${lv}.jpg">${small ? '' : `<div class="rg"><svg viewBox="0 0 312 312" aria-hidden="true"><defs><path id="${k}" d="M156 270.5A114.5 114.5 0 1 1 156.01 270.5"/></defs><g class="tn">${T.map(([c, t, a]) => `<g transform="rotate(${a} 156 156)"><text class="${c}" text-anchor="middle"><textPath href="#${k}" startOffset="50%">${esc(t)}</textPath></text></g>`).join('')}${(h.dots || [45, 135, 225, 315]).map((a, i) => `<circle cx="156" cy="37" r="${i ? 1.5 : 3.6}" fill="${i ? '#d8d8da' : '#ef3b2d'}" transform="rotate(${a} 156 156)"/>`).join('')}</g></svg></div>`}</div>`;
 }

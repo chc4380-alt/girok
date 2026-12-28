@@ -94,16 +94,16 @@ async function look(id){const p=PH.find(p=>p.id==id),e=E.find(e=>e.id==pe);show(
 
 // ── 명예의 전당 ──────────────────────────────────────
 // names/all 이름과 팀, hall/{달_회원} 뽑힌 회원, noms/{달_나} 내 추천(본인과 직원만 읽음). 탭을 처음 열 때부터 읽는다
-let H=null,NA={},myNom=null,nomFor='',nomOff=null,offH=[],hErr=false,hAt=0,hNew=false,recTo='',hv='m';const HU={};
+let H=null,NA={},naOk=false,myNom=null,nomFor='',nomOff=null,offH=[],hErr=false,hAt=0,hNew=false,recTo='',hv='m';const HU={};
 const ymNow=()=>TODAY.slice(0,7),mo=ym=>+ym.slice(5)+'월';
-const endHall=()=>{offH.forEach(f=>f());offH=[];nomOff?.();nomOff=null;nomFor='';for(const k in HU){URL.revokeObjectURL(HU[k]);delete HU[k]}H=null;NA={};myNom=null;hErr=false;hAt=0};
+const endHall=()=>{offH.forEach(f=>f());offH=[];nomOff?.();nomOff=null;nomFor='';for(const k in HU){URL.revokeObjectURL(HU[k]);delete HU[k]}H=null;NA={};naOk=false;myNom=null;hErr=false;hAt=0};
 const reHall=()=>{if(phase=='on'&&tab=='hall')draw()};
 function onHall(){const bad=e=>{console.warn(e);hErr=e.code||'error';reHall()};
  if(!offH.length){const v={includeMetadataChanges:true};
   offH=[root.collection('hall').onSnapshot(v,s=>{if(!H&&s.metadata.fromCache)return;const L=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>b.ym.localeCompare(a.ym)||a.at-b.at),key=x=>x.id+'_'+x.at;
     for(const k in HU)if(!L.some(x=>key(x)==k)){URL.revokeObjectURL(HU[k]);delete HU[k]}
     L.forEach(x=>{if(x.img)HU[key(x)]??=blobUrl(x.img);x.url=HU[key(x)]||'';delete x.img});if(JSON.stringify(H)===JSON.stringify(L))return;if(!H)hNew=true;H=L;reHall()},bad),
-   root.collection('names').doc('all').onSnapshot(s=>{NA=s.exists?s.data():{};reHall()},bad)]}
+   root.collection('names').doc('all').onSnapshot(s=>{NA=s.exists?s.data():{};naOk=!s.metadata.fromCache||s.exists;reHall();if($('dlg').open&&$('nl'))recPick()},bad)]}
  const ym=ymNow();if(nomFor!=ym){nomOff?.();nomFor=ym;myNom=null;nomOff=root.collection('noms').doc(ym+'_'+me.id).onSnapshot(s=>{myNom=s.exists?s.data():null;reHall()},bad)}}
 const recBox=()=>{const m=mo(ymNow());return `<section class="rec"><h2>${m} 추천</h2>${myNom?`<p>${esc(NA[myNom.to]?.name||'탈퇴한 회원')}, ${esc(myNom.why)}</p><button class="bt" data-a="rec">추천 바꾸기</button>`:'<p class="m">누가 추천했는지는 선생님만 봅니다</p><button class="bt y" data-a="rec">친구 추천하기</button>'}</section>`};
 V.hall=()=>{onHall();if(hErr)return `<div class="pad"><h1>명예의 전당</h1><p class="m" style="padding:20px 0">${hErr=='permission-denied'?'명예의 전당이 아직 열리지 않았습니다. 선생님께 알려주세요':'불러오지 못했습니다'}</p></div>`;if(!H)return '<div class="pad"><p class="m" role="status">불러오는 중</p></div>';
@@ -111,15 +111,15 @@ V.hall=()=>{onHall();if(hErr)return `<div class="pad"><h1>명예의 전당</h1><
  const top=`<div class="hd" role="group" aria-label="전당">${[['m','이달의 회원'],['d','디렉터']].map(([k,t])=>`<button data-hv="${k}" aria-pressed="${hv==k}">${t}</button>`).join('')}</div>`;
  if(hv=='d')return `<div class="hall dirs l3 ${hNew?'in':''}">${top}<div class="dh1">${lens27({name:'디렉터',team:'기록',lv:3,ym:yr+'-01'},'','',true)}<h1>디렉터</h1></div><div class="dr2">${DR.map(([,n])=>`<div class="plt" style="background-image:url(img/hall/plate.jpg)"><b>${esc(n.name)}</b><span>${esc(n.team)}</span></div>`).join('')||'<p class="m">아직 디렉터가 없습니다</p>'}</div></div>`;
  const slide=(h,i)=>{const S=H.filter(x=>x.ym==h.ym),lv=LV[h.lv-1]?h.lv:1;return `<section class="sl l${lv} ${i==hAt?'on':''}">${lens27(h,h.url)}<div class="cp"><h1 style="--n:${Math.max(3,[...h.name].length)}">${esc(h.name)}</h1><p class="sub"><i></i>${esc(h.team)} ${LV[lv-1]}${S.length>1?`<small>${S.indexOf(h)+1} / ${S.length}</small>`:''}</p><p class="why2">${esc(h.why)}</p></div></section>`};
- return `<div class="hall ${hNew?'in':''}">${top}${H.length?`<div class="sw" id="sw" tabindex="0" aria-label="뽑힌 회원">${H.map(slide).join('')}</div><div class="dial" role="group" aria-label="달 고르기"><div id="dl">${MS.map(y=>`<button data-h="${H.findIndex(h=>h.ym==y)}">${mo(y)}</button>`).join('')}</div></div>`:`<div class="zero">${lens27({name:'기록',team:'',lv:1,ym:yr+'-01'},'','',true)}</div>`}${recBox()}
+ return `<div class="hall ${hNew?'in':''}">${top}${H.length?`<div class="sw" id="sw" tabindex="0" aria-label="뽑힌 회원">${H.map(slide).join('')}</div><div class="dial" role="group" aria-label="달 고르기"><div id="dl">${MS.map(y=>`<button data-h="${H.findIndex(h=>h.ym==y)}">${mo(y)}</button>`).join('')}</div></div>`:`<div class="zero">${lens27({lv:1,ym:yr+'-01',ring:[['nm','기록 '+yr,0],...TEAMS.map((t,i)=>['',t,72*(i+1)])],dots:[36,108,180,252,324]},'')}</div>`}${recBox()}
  <section class="yr"><div class="t"><h2>${yr}</h2></div><div class="gd">${[...Array(12)].map((_,i)=>{const y=yr+'-'+pad2(i+1),L=H.filter(h=>h.ym==y);return L.length?`<button data-h="${H.indexOf(L[0])}"><span class="stk">${L.map(h=>lens27(h,h.url,'',true)).join('')}</span><span>${i+1}월 ${esc(L[0].name)}${L.length>1?` <span style="white-space:nowrap">외 ${L.length-1}명</span>`:''}</span></button>`:`<div><span class="cap" style="background-image:url(img/hall/cap.jpg)"><b>${i+1}</b></span><span>${i+1}월</span></div>`}).join('')}</div></section><div style="height:40px"></div></div>`};
 // 옆으로 넘기면 앞테가 돌고 아래 눈금이 따라 움직인다. 같은 달에 여러 명이면 눈금은 그대로 있다
-const wireHall=()=>{const s=$('sw');hNew=false;if(!s)return;const S=[...s.children],B=[...$('dl').children],MS=[...new Set(H.map(h=>h.ym))],pos=H.map(h=>MS.indexOf(h.ym));
+const wireHall=()=>{const s=$('sw');if(hNew)open27(document.querySelector('.hall .zero,.hall .sl.on'));hNew=false;if(!s)return;const S=[...s.children],B=[...$('dl').children],MS=[...new Set(H.map(h=>h.ym))],pos=H.map(h=>MS.indexOf(h.ym));
  const up=()=>{if(!s.clientWidth)return;const x=Math.max(0,Math.min(S.length-1,s.scrollLeft/s.clientWidth)),a=Math.floor(x),b=Math.min(S.length-1,a+1),p=pos[a]+(pos[b]-pos[a])*(x-a);S.forEach((e,i)=>e.style.setProperty('--r',still()?0:(i-x)*115));$('dl').style.transform=`translateX(${-(p+.5)*96}px)`;hAt=Math.round(x);B.forEach((e,i)=>i==pos[hAt]?e.setAttribute('aria-current','true'):e.removeAttribute('aria-current'))};
  s.scrollLeft=hAt*s.clientWidth;up();s.addEventListener('scroll',up,{passive:true});s.addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();toHall(hAt+d)}})};
 const toHall=i=>{const s=$('sw');s.scrollTo({left:i*s.clientWidth,behavior:still()?'auto':'smooth'})};
 addEventListener('resize',()=>{const s=$('sw');if(s)s.scrollLeft=hAt*s.clientWidth});
-const recPick=()=>{const L=Object.entries(NA).filter(([i])=>i!=me.id).sort((a,b)=>a[1].name.localeCompare(b[1].name,'ko'));show(mo(ymNow())+' 추천',L.length?`<div class="nl">${L.map(([i,n])=>`<button data-rec="${esc(i)}">${esc(n.name)}<small>${esc(n.team)}</small></button>`).join('')}</div>`:'<p class="m">추천할 회원 없음</p>')};
+const recPick=()=>{const L=Object.entries(NA).filter(([i])=>i!=me.id).sort((a,b)=>a[1].name.localeCompare(b[1].name,'ko'));show(mo(ymNow())+' 추천',L.length?`<div class="nl" id="nl">${L.map(([i,n])=>`<button data-rec="${esc(i)}">${esc(n.name)}<small>${esc(n.team)}</small></button>`).join('')}</div>`:`<p class="m" id="nl">${naOk?'추천할 회원 없음':'불러오는 중'}</p>`)};
 const recWrite=i=>{recTo=i;show(esc(NA[i].name)+' 추천',`<label class="m" for="why">추천하는 이유</label><textarea id="why" rows="3" maxlength="60" style="margin-top:8px">${myNom?.to==i?esc(myNom.why):''}</textarea><div class="pair"><button class="bt" data-a="rec">이름 변경</button><button class="bt w" data-a="recOk">추천 보내기</button></div>`);$('why').focus()};
 
 // ── 로그인 (이름과 숫자 6자리, 계정은 관리자 앱에서 만든다) ───────────────
