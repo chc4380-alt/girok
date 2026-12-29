@@ -2,7 +2,8 @@
 // ── 전당 게임: 초점 맞추기 3번(300점)은 하루 한 번, 퀴즈(200점)는 선생님이 열 때마다 한 번. app.js 가 rankBox, wireQuiz, quizOn 을 쓴다.
 // 중간에 닫으면 하던 자리(girok27.game, girok27.quiz)에서 이어서 한다. plays/{달_회원} 한 줄에 그 달 최고점을 남긴다
 // f, q 최고점 / fl, ql 마지막 점수 / fd, qd 한 날 / qr 푼 회차 / s 합계. quiz/open 은 {on, r 회차}
-const FOCUS=[['d1',.7,.10],['d2',.28,.17],['0',.62,.25]],QN=5;
+// 그림, 맞는 자리, 흔들리는 폭. 첫 장은 멈춰 있고 뒤로 갈수록 조금씩 움직인다. SHARP 안이면 완전히 선명하고 만점
+const FOCUS=[['d1',.62,0],['d2',.34,.05],['0',.66,.08]],SHARP=.03,TURN=480,QN=5;
 let G=null,QO={},gRaf=0,gT=0,gUrl='';
 const gKey=k=>`girok27.${k=='q'?'quiz':'game'}.${me.id}`,seenKey=()=>'girok27.seen.'+me.id,parse=(k,d)=>{try{return JSON.parse(ls(k))||d}catch{return d}};
 const myPlay=()=>me.staff?null:PL?.[me.id],doneToday=()=>myPlay()?.fd==TODAY,quizDone=()=>!me.staff&&(myPlay()?.qr==QO.r||ls('girok27.qdone.'+me.id)==QO.r),quizOn=()=>!!QO.on&&!me.staff&&!quizDone();
@@ -34,12 +35,12 @@ async function playQuiz(){const who=me.id,r=QO.r;gWait('quiz');
 let gQ={};
 const gNext=()=>{gStop();if(!G)return;G.k=='f'?G.n<3?gFocus(G.n):gEnd():G.n<G.ids.length?gQuiz(G.n):gEnd()};
 // 링을 돌려 선명해진 순간에 찍는다. 맞는 자리는 계속 움직인다
-function gFocus(n){const[im,t0,dr]=FOCUS[n],T=9000,ph=Math.random()*6,st=performance.now();let v=n==1?.8:.15,t=t0,done=false,px=null;
+function gFocus(n){const[im,t1,dr]=FOCUS[n],T=12000,t0=t1+(Math.random()-.5)*.16,ph=Math.random()*6,st=performance.now();let v=n==1?.85:.15,t=t0,done=false,px=null;
  gView(`<img class="sub" id="gs" src="img/cam/${im}.jpg" alt="">`,'초점 맞추기',`${n+1} / 3`,'<div class="pan"><h2>선명할 때 찍기</h2><div class="ring" id="gr" role="slider" tabindex="0" aria-label="초점 링" aria-valuemin="0" aria-valuemax="100"></div><button class="shut" id="gk" aria-label="찍기"><i></i></button></div>');
- const s=$('gs'),r=$('gr'),b=$('gb'),set=x=>{v=Math.max(0,Math.min(1,x));r.style.setProperty('--x',v*620+'px');r.setAttribute('aria-valuenow',Math.round(v*100))},err=()=>Math.abs(v-t);set(v);
- r.onpointerdown=e=>{px=e.clientX;r.setPointerCapture(e.pointerId)};r.onpointermove=e=>{if(px!=null&&!done){set(v+(e.clientX-px)/620);px=e.clientX}};r.onpointerup=r.onpointercancel=()=>px=null;r.onkeydown=e=>{const d={ArrowLeft:-.02,ArrowRight:.02}[e.key];if(d&&!done){e.preventDefault();set(v+d)}};
- const snapIt=()=>{if(done||!G)return;done=true;cancelAnimationFrame(gRaf);const p=Math.max(0,Math.round(100-Math.max(0,err()-.012)*420));G.p+=p;G.n++;gSave();s.style.filter=`blur(${(err()*46).toFixed(1)}px) brightness(.7)`;s.parentNode.insertAdjacentHTML('beforeend',`<div class="res" role="status"><b>${p}</b><span>${p>=90?'완벽한 초점':p>=60?'좋아요':p>0?'조금 흐림':'초점 놓침'}</span></div>`);gT=setTimeout(gNext,1500)};
- const tick=now=>{const e=Math.max(0,now-st);t=t0+Math.sin(e/1000*(1.1+n*.35)+ph)*dr;s.style.filter=`blur(${(err()*46).toFixed(1)}px)`;s.style.transform=still()?'scale(1.12)':`translate(${Math.sin(e/1300)*10}px,${Math.cos(e/900)*8}px) scale(1.12)`;b.style.transform=`scaleX(${Math.max(0,1-e/T)})`;if(e>T)return snapIt();gRaf=requestAnimationFrame(tick)};gRaf=requestAnimationFrame(tick);$('gk').onclick=snapIt}
+ const s=$('gs'),r=$('gr'),b=$('gb'),set=x=>{v=Math.max(0,Math.min(1,x));r.style.setProperty('--x',v*TURN+'px');r.setAttribute('aria-valuenow',Math.round(v*100))},err=()=>Math.max(0,Math.abs(v-t)-SHARP);set(v);
+ r.onpointerdown=e=>{px=e.clientX;r.setPointerCapture(e.pointerId)};r.onpointermove=e=>{if(px!=null&&!done){set(v+(e.clientX-px)/TURN);px=e.clientX}};r.onpointerup=r.onpointercancel=()=>px=null;r.onkeydown=e=>{const d={ArrowLeft:-.02,ArrowRight:.02}[e.key];if(d&&!done){e.preventDefault();set(v+d)}};
+ const snapIt=()=>{if(done||!G)return;done=true;cancelAnimationFrame(gRaf);const p=Math.max(0,Math.round(100-err()*420));G.p+=p;G.n++;gSave();s.style.filter=`blur(${(err()*46).toFixed(1)}px) brightness(.7)`;s.parentNode.insertAdjacentHTML('beforeend',`<div class="res" role="status"><b>${p}</b><span>${p>=90?'완벽한 초점':p>=60?'좋아요':p>0?'조금 흐림':'초점 놓침'}</span></div>`);gT=setTimeout(gNext,1500)};
+ const tick=now=>{const e=Math.max(0,now-st);t=t0+Math.sin(e/1000*.9+ph)*dr;s.parentNode.classList.toggle('ok',!err());s.style.filter=`blur(${(err()*46).toFixed(1)}px)`;s.style.transform=still()?'scale(1.12)':`translate(${Math.sin(e/1300)*10}px,${Math.cos(e/900)*8}px) scale(1.12)`;b.style.transform=`scaleX(${Math.max(0,1-e/T)})`;if(e>T)return snapIt();gRaf=requestAnimationFrame(tick)};gRaf=requestAnimationFrame(tick);$('gk').onclick=snapIt}
 function gQuiz(n){const N=G.ids.length,q=gQ[G.ids[n]],T=12000,worth=200/N,O=[q.a,...q.w].map(o=>[Math.random(),o]).sort((a,b)=>a[0]-b[0]).map(o=>o[1]),[im,x,y,z]=/^(cam|sl|d1|d2),[\d.]+,[\d.]+,[\d.]+$/.test(q.v||'')?q.v.split(','):['cam',50,50,1.3];let done=false,st=performance.now();
  if(q.img)gUrl=blobUrl(q.img);
  gView(q.img?`<img src="${gUrl}" alt="" class="own">`:`<div class="zoom" id="gz" style="--ox:${x}%;--oy:${y}%"><img src="img/cam/${im=='cam'?'0':im}.jpg" alt=""></div>`,'퀴즈',`${n+1} / ${N}`,`<div class="ask"><h2>${esc(q.q)}</h2><div class="op">${O.map((o,i)=>`<button data-o="${i}">${esc(o)}</button>`).join('')}</div></div>`);

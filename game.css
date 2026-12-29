@@ -18,3 +18,4 @@
 @media(prefers-reduced-motion:no-preference){.rec i{animation:bl 1.2s steps(2,jump-none) infinite}@keyframes bl{to{opacity:.15}}}@media(prefers-reduced-motion){.res{animation:none}.zoom{transition:none}}
 @media(max-height:680px){#game .vf{height:36dvh}.ring{height:80px}.shut{width:76px;height:76px}.op button{min-height:54px}.ask{padding-top:14px}.ask h2{font-size:23px;padding-bottom:12px}}
 .gob{display:grid;gap:10px}.nd{position:absolute;top:9px;left:calc(50% + 11px);width:9px;height:9px;border-radius:50%;background:#ef3b2d;box-shadow:0 0 0 2px #000}
+.vf.ok::before,.vf.ok::after,.vf.ok .q::before,.vf.ok .q::after{border-color:var(--g);border-width:4px 0 0 4px}
