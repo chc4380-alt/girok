@@ -22,21 +22,31 @@
       match /events/{id} { allow read: if member(); }
       match /names/{id} { allow get: if member(); }
       match /hall/{id} { allow read: if member(); }
-      match /quiz/{id} { allow read: if member(); }
+      match /quiz/{id} {
+        function on() { return me() == 'staff' || (exists(/databases/$(database)/documents/girok27/main/quiz/open)
+          && get(/databases/$(database)/documents/girok27/main/quiz/open).data.on == 1); }
+        allow get: if member() && (id == 'open' || on());
+        allow list: if member() && on();
+      }
       match /board/{id} { allow get: if member(); }
       match /plays/{id} {
         function n() { return request.resource.data; }
-        function day0() { return timestamp.date(int(n().day.split('-')[0]), int(n().day.split('-')[1]), int(n().day.split('-')[2])) - duration.value(9, 'h'); }
-        function played() { return member() && me() != 'staff' && n().mid == me() && id == n().ym + '_' + me()
-          && n().keys().hasOnly(['ym', 'mid', 'day', 's', 'l', 'f', 'q', 'n', 'at'])
-          && n().day.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') && n().day[0:7] == n().ym
-          && request.time >= day0() && request.time < day0() + duration.value(24, 'h')
-          && n().f is int && n().f >= 0 && n().f <= 300 && n().q is int && n().q >= 0 && n().q <= 200
-          && n().l == n().f + n().q && n().s is int && n().n is int && n().at is int; }
+        function o() { return resource.data; }
+        function now(d) { return d is string && d.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') && d[0:7] == n().ym
+          && request.time >= start({'date': d}) && request.time < start({'date': d}) + duration.value(24, 'h'); }
+        function round() { return n().qr > 0 && get(/databases/$(database)/documents/girok27/main/quiz/open).data == {'on': 1, 'r': n().qr}; }
+        function base() { return member() && me() != 'staff' && n().mid == me() && id == n().ym + '_' + me()
+          && n().keys().hasOnly(['ym', 'mid', 's', 'f', 'fl', 'fd', 'q', 'ql', 'qd', 'qr', 'n', 'at'])
+          && n().fl is int && n().fl >= 0 && n().fl <= 300 && n().ql is int && n().ql >= 0 && n().ql <= 200
+          && n().f is int && n().q is int && n().s == n().f + n().q && n().n is int && n().at is int; }
         allow read: if member();
-        allow create: if played() && n().s == n().l && n().n == 1;
-        allow update: if played() && resource.data.day < n().day && n().n == resource.data.n + 1
-          && (n().l >= resource.data.s ? n().s == n().l : n().s == resource.data.s);
+        allow create: if base() && n().n == 1 && n().f == n().fl && n().q == n().ql
+          && ((n().q == 0 && n().qd == '' && n().qr == 0 && now(n().fd)) || (n().f == 0 && n().fd == '' && now(n().qd) && round()));
+        allow update: if base() && n().n == o().n + 1
+          && ((n().diff(o()).affectedKeys().hasOnly(['s', 'f', 'fl', 'fd', 'n', 'at']) && o().fd < n().fd && now(n().fd)
+              && n().f == (n().fl > o().f ? n().fl : o().f))
+            || (n().diff(o()).affectedKeys().hasOnly(['s', 'q', 'ql', 'qd', 'qr', 'n', 'at']) && o().qr != n().qr && now(n().qd) && round()
+              && n().q == (n().ql > o().q ? n().ql : o().q)));
       }
       match /votes/{id} {
         allow read: if member() && resource.data.mid == me();

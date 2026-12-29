@@ -62,7 +62,7 @@ addEventListener('error',x=>oops(x.error||x.message));addEventListener('unhandle
 let slow=0;
 const draw=mv=>{today();const ex=$('evs')?.scrollLeft;const on=phase=='on',F=document.activeElement,D=F?.dataset&&Object.keys(F.dataset).length?[...F.attributes].filter(x=>x.name.startsWith('data-')).map(x=>`[${x.name}="${CSS.escape(x.value)}"]`).join(''):'';
  $('nav').hidden=$('who').hidden=!on;$('main').innerHTML=on?V[tab]():phase=='login'?login():wait();
- $('nav').innerHTML=[['home','홈'],['plan','일정'],['pic','사진'],['hall','전당'],['me','내 기록']].map(([k,t])=>`<button data-tab="${k}" ${k==tab?'aria-current="page"':''}>${ic(k)}${t}</button>`).join('');
+ $('nav').innerHTML=[['home','홈'],['plan','일정'],['pic','사진'],['hall','전당'],['me','내 기록']].map(([k,t])=>`<button data-tab="${k}" ${k==tab?'aria-current="page"':''}>${ic(k)}${t}${k=='hall'&&on&&quizOn()?'<i class="nd" role="img" aria-label="새 퀴즈"></i>':''}</button>`).join('');
  const c=$('car');
  if(c){const L=next(),n=L.length,up=()=>{if(!c.clientWidth)return;const x=c.scrollLeft/c.clientWidth;atId=L[Math.round(x)]?.id;document.querySelectorAll('.dots button').forEach((b,i)=>i==Math.round(x)?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'))};c.scrollLeft=Math.max(0,L.findIndex(e=>e.id==atId))*c.clientWidth;up();c.addEventListener('scroll',up,{passive:true})}
  if(on&&tab=='hall')wireHall();if(mv)moved();shot(mv);
@@ -136,7 +136,7 @@ async function enter(){busy=true;draw();
  catch(e){pin='';const c=e.code||'';say(c=='auth/network-request-failed'?'인터넷 연결을 확인해 주세요':c=='auth/too-many-requests'?'여러 번 틀렸습니다. 잠시 후 다시 해주세요':['auth/invalid-credential','auth/wrong-password','auth/user-not-found','auth/invalid-login-credentials','auth/user-disabled'].includes(c)?'이름이나 숫자가 맞지 않습니다':'로그인하지 못했습니다');console.warn(e)}
  busy=false;draw()}
 let off=[],offMe=null,mid=null;
-const clear=()=>{gShut();unwatch();endHall();pe=null;off.forEach(f=>f());off=[];offMe?.();offMe=null;mid=null;me=null;E=[];my={votes:{},att:{},sigs:{}};dlg=null;if($('dlg').open)$('dlg').close()};
+const clear=()=>{gShut();unwatch();endHall();pe=null;off.forEach(f=>f());off=[];offMe?.();offMe=null;mid=null;me=null;E=[];my={votes:{},att:{},sigs:{}};QO={};dlg=null;if($('dlg').open)$('dlg').close()};
 const kick=()=>{if(phase=='login')return;auth.signOut();say('다시 로그인해 주세요')};
 const fail=e=>{console.warn(e);if(e.code=='permission-denied')kick()};
 const LIVE={includeMetadataChanges:true};
@@ -145,7 +145,7 @@ function follow(id){mid=id;off.forEach(f=>f());off=[];const got=new Set,need=5;
  const on=(k,q,f)=>{let was='';off.push(q.onSnapshot(LIVE,s=>{if(!got.has(k)&&s.metadata.fromCache){stuck=true;if(phase=='wait')draw();return}const n=f(s);if(n===false)return;const j=JSON.stringify(n);if(got.has(k)&&j===was)return;was=j;ok(k)},fail))};
  on('me',root.collection('profiles').doc(id),s=>{if(!s.exists){if(!s.metadata.fromCache)kick();return false}return me={...s.data(),id}});
  on('events',root.collection('events'),s=>E=s.docs.map(d=>({...d.data(),id:d.id})).filter(e=>!e.gone).sort((a,b)=>(a.date+a.from).localeCompare(b.date+b.from)));
- for(const[k,f]of[['votes','v'],['att','st'],['sigs','at']])on(k,root.collection(k).where('mid','==',id),s=>my[k]=Object.fromEntries(s.docs.map(d=>[d.data().eid,d.data()[f]])));syncPen(id)}
+ for(const[k,f]of[['votes','v'],['att','st'],['sigs','at']])on(k,root.collection(k).where('mid','==',id),s=>my[k]=Object.fromEntries(s.docs.map(d=>[d.data().eid,d.data()[f]])));off.push(wireQuiz());syncPen(id)}
 auth.onAuthStateChanged(u=>{clear();stuck=false;pin='';if(!u){phase='login';step=0;return draw()}phase='wait';draw();clearTimeout(slow);slow=setTimeout(()=>{if(phase=='wait'){stuck=true;draw()}},15000);
  offMe=root.collection('users').doc(u.uid).onSnapshot(LIVE,s=>{if(!s.exists){if(s.metadata.fromCache){stuck=true;draw()}else kick();return}const m=s.data().mid;if(m!=mid)follow(m)},fail)});
 
