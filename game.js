@@ -15,22 +15,22 @@ const rankBox=()=>{const all=Object.keys({...PL,...BD}).filter(i=>NA[i]&&total(i
  const li=i=>`<li class="${i==me.id?'u':''}"><span>${no(i)}</span><span>${esc(NA[i].name)}${NA[i].c?DR4:''}<small>게임 ${PL[i]?.s||0}, 활동 ${BD[i]||0}</small></span><b>${total(i)}</b></li>`,rest=L.slice(1,10),mi=L.indexOf(me.id);
  return `<div class="cs vf hv"><span class="q"></span><span class="rec"><i></i>${mo(ymNow())}</span><div class="king">${top?`<div><small>${rt=='team'?esc(me.team)+' 1위':'지금 1위'}</small><h1 style="--n:${Math.max(3,[...NA[top].name].length)}">${esc(NA[top].name)}</h1></div><b>${total(top)}</b>`:'<div><small>아직 기록 없음</small><h1 style="--n:4">첫 도전</h1></div>'}</div></div>
  <div class="gob">${me.staff||quizOn()?`<button class="bt y" data-a="quiz">${half('q')?'퀴즈 이어서 풀기':'퀴즈 풀기'}</button>`:QO.on&&myPlay()?.qr==QO.r?`<div class="dn"><span>퀴즈</span><b>${myPlay().ql}</b></div>`:''}${doneToday()?`<div class="dn"><span>오늘 초점</span><b>${myPlay().fl}</b></div>`:`<button class="bt ${me.staff||quizOn()?'':'y'}" data-a="play">${half('f')?'초점 이어서 맞추기':'초점 맞추기'}</button>`}</div>
- ${me.staff||!TEAMS.includes(me.team)?'':`<div class="rt" role="group" aria-label="순위 범위">${[['all','전체'],['team',me.team]].map(([k,t])=>`<button data-rt="${k}" aria-pressed="${rt==k}">${t}</button>`).join('')}</div>`}
+ ${me.staff||cap(me)||!TEAMS.includes(me.team)?'':`<div class="rt" role="group" aria-label="순위 범위">${[['all','전체'],['team',me.team]].map(([k,t])=>`<button data-rt="${k}" aria-pressed="${rt==k}">${t}</button>`).join('')}</div>`}
  ${rest.length||mi>9?`<ol class="rk">${rest.map(li).join('')}${mi>9?li(me.id):''}</ol>`:''}<p class="m gn">초점은 하루 한 번, 퀴즈는 선생님이 열면 한 번. 그 달의 최고 점수에 활동 점수를 더합니다</p>`};
 
 const gStop=()=>{cancelAnimationFrame(gRaf);clearTimeout(gT);if(gUrl){URL.revokeObjectURL(gUrl);gUrl=''}};
 const gShut=()=>{gStop();G=null;$('game').hidden=true;$('game').innerHTML='';document.body.classList.remove('ply');for(const x of['main','nav'])$(x).inert=false};
 const gSave=()=>{if(!me.staff)ls(gKey(G.k),JSON.stringify(G))};
 const gView=(pic,l,r,body)=>{$('game').innerHTML=`<header class="top"><svg class="mk" viewBox="0 0 64 64" aria-hidden="true"><path d="M14 6H62L49 58H33L42 22H10z" fill="#fff"/><circle cx="17" cy="45" r="13" fill="#ef3b2d"/></svg><span>기록 <small>2027</small></span><button data-a="gOut">나가기</button></header>${pic?`<div class="vf">${pic}<span class="q"></span><span class="rec"><i></i>${l}</span><span class="tr">${r}</span></div><div class="gbar"><i id="gb"></i></div>`:''}${body}`;$('game').scrollTop=0};
-// 문제 고르기: 공통 2, 우리 팀 3. 덜 본 문제가 먼저, 그중 새로 낸 문제가 먼저 나온다
+// 문제 고르기: 공통 2, 우리 팀 3(디렉터는 모든 팀에서 3). 덜 본 문제가 먼저, 그중 새로 낸 문제가 먼저 나온다
 const pick=(L,n)=>{const S=parse(seenKey(),{});return L.map(q=>[S[q.id]||0,-q.at,Math.random(),q]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]).slice(0,n).map(x=>x[3])};
 const gOpen=()=>{gSave();$('game').hidden=false;document.body.classList.add('ply');for(const x of['main','nav'])$(x).inert=true;gNext()},gWait=a=>{const b=document.querySelector(`[data-a=${a}]`);if(b){b.disabled=true;b.textContent='준비 중'}};
 async function playFocus(){const who=me.id;gWait('play');G=null;await Promise.all(FOCUS.map(([k])=>{const m=new Image;m.src=`img/cam/${k}.jpg`;return m.decode().catch(()=>{})}));if(me?.id!=who)return;G=half('f')||{k:'f',day:TODAY,n:0,p:0};gOpen()}
 async function playQuiz(){const who=me.id,r=QO.r;gWait('quiz');
- try{const mine=me.dr&&me.team=='촬영팀'?'드론':TEAMS.includes(me.team)?me.team:TEAMS[0],s=await root.collection('quiz').where('t','in',['공통',mine]).get({source:'server'});if(me?.id!=who)return;
+ try{const mine=!TEAMS.includes(me.team)||cap(me)?['드론',...TEAMS]:[me.dr&&me.team=='촬영팀'?'드론':me.team],s=await root.collection('quiz').where('t','in',['공통',...mine]).get({source:'server'});if(me?.id!=who)return;
   const A=s.docs.map(d=>({...d.data(),id:d.id})).filter(q=>!q.off),h=half('q');if(!A.length){say('나온 문제가 없습니다');return draw()}
   if(h&&h.ids.every(i=>A.some(q=>q.id==i)))G=h;
-  else{const T=pick(A.filter(q=>q.t==mine),3),C=pick(A.filter(q=>q.t=='공통'),QN-T.length),X=pick(A.filter(q=>!T.includes(q)&&!C.includes(q)),QN-T.length-C.length);G={k:'q',r,n:h?.n||0,p:h?.p||0,ids:[...C,...T,...X].map(q=>q.id)}}
+  else{const T=pick(A.filter(q=>mine.includes(q.t)),3),C=pick(A.filter(q=>q.t=='공통'),QN-T.length),X=pick(A.filter(q=>!T.includes(q)&&!C.includes(q)),QN-T.length-C.length);G={k:'q',r,n:h?.n||0,p:h?.p||0,ids:[...C,...T,...X].map(q=>q.id)}}
   gQ=Object.fromEntries(A.map(q=>[q.id,q]));gOpen()}
  catch(e){console.warn(e);say(e.code=='permission-denied'?'퀴즈가 닫혔습니다':'불러오지 못했습니다. 인터넷 연결을 확인해 주세요');draw()}}
 let gQ={};
