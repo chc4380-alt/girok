@@ -22,18 +22,21 @@
       match /events/{id} { allow read: if member(); }
       match /names/{id} { allow get: if member(); }
       match /hall/{id} { allow read: if member(); }
-      match /noms/{id} {
-        allow get: if member() && id[8:id.size()] == me();
-        allow create, update: if member() && request.resource.data.mid == me()
-          && request.resource.data.keys().hasOnly(['ym', 'mid', 'to', 'why', 'at'])
-          && id == request.resource.data.ym + '_' + me()
-          && request.resource.data.ym.matches('[0-9]{4}-[0-9]{2}')
-          && int(request.resource.data.ym.split('-')[0]) == (request.time + duration.value(9, 'h')).year()
-          && int(request.resource.data.ym.split('-')[1]) == (request.time + duration.value(9, 'h')).month()
-          && request.resource.data.to != me()
-          && exists(/databases/$(database)/documents/girok27/main/profiles/$(request.resource.data.to))
-          && request.resource.data.why is string && request.resource.data.why.size() > 0 && request.resource.data.why.size() <= 60
-          && request.resource.data.at is int;
+      match /quiz/{id} { allow read: if member(); }
+      match /board/{id} { allow get: if member(); }
+      match /plays/{id} {
+        function n() { return request.resource.data; }
+        function day0() { return timestamp.date(int(n().day.split('-')[0]), int(n().day.split('-')[1]), int(n().day.split('-')[2])) - duration.value(9, 'h'); }
+        function played() { return member() && me() != 'staff' && n().mid == me() && id == n().ym + '_' + me()
+          && n().keys().hasOnly(['ym', 'mid', 'day', 's', 'l', 'f', 'q', 'n', 'at'])
+          && n().day.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') && n().day[0:7] == n().ym
+          && request.time >= day0() && request.time < day0() + duration.value(24, 'h')
+          && n().f is int && n().f >= 0 && n().f <= 300 && n().q is int && n().q >= 0 && n().q <= 200
+          && n().l == n().f + n().q && n().s is int && n().n is int && n().at is int; }
+        allow read: if member();
+        allow create: if played() && n().s == n().l && n().n == 1;
+        allow update: if played() && resource.data.day < n().day && n().n == resource.data.n + 1
+          && (n().l >= resource.data.s ? n().s == n().l : n().s == resource.data.s);
       }
       match /votes/{id} {
         allow read: if member() && resource.data.mid == me();

@@ -56,6 +56,9 @@ function open27(el) {
   const t0 = performance.now(), go = t => { if (!P[0].isConnected) return; const x = Math.min(1, Math.max(0, (t - t0 - 150) / 1300)), e = 1 - (1 - x) ** 4; blades27(3 + 43 * e).forEach((d, i) => P[i].setAttribute('d', d)); if (x < 1) requestAnimationFrame(go); };
   go(t0); requestAnimationFrame(go);
 }
+// 드론 단원은 촬영팀 안에 둔다. 4종 수료 표시는 어느 팀이든 붙는다
+const teamOf = m => m.team + (m.dr && m.team == '촬영팀' ? ' 드론' : '');
+const DR4 = '<svg class="dr4" viewBox="0 0 24 24" role="img" aria-label="드론 4종 수료"><g fill="none"><circle cx="5" cy="5.5" r="3.600"/><circle cx="19" cy="5.5" r="3.600"/><circle cx="5" cy="18.5" r="3.600"/><circle cx="19" cy="18.5" r="3.600"/><path d="M7.500 8l9 8M16.500 8l-9 8"/></g><rect x="9.300" y="7.500" width="5.400" height="9" rx="1.200" fill="currentColor" stroke="none"/></svg>';
 let lens27n = 0;
 function lens27(h, url, base = '', small = false) {
   const k = 'hr' + lens27n++, lv = [1, 2, 3].includes(+h.lv) ? +h.lv : 1, [y, m] = h.ym.split('-');
