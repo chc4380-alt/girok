@@ -57,7 +57,7 @@ function open27(el) {
   go(t0); requestAnimationFrame(go);
 }
 // 드론 단원은 촬영팀 안에 둔다. 4종 수료 표시는 어느 팀이든 붙는다
-// 디렉터는 팀 없이 총괄. 회원 자료의 team 에는 있던 팀이 남고, 앱에 내보낼 때 team 총괄, from 있던 팀이 된다
+// 디렉터는 팀 없이 총괄. 회원 자료의 since 는 임명한 달(YYYY-MM), 명판에 나온다
 const HEAD = '총괄', cap = m => +m.lv == 3 && !m.staff;
 const teamOf = m => cap(m) ? HEAD : m.team + (m.dr && m.team == '촬영팀' ? ' 드론' : '');
 const DR4 = '<svg class="dr4" viewBox="0 0 24 24" role="img" aria-label="드론 4종 수료"><g fill="none"><circle cx="5" cy="5.5" r="3.600"/><circle cx="19" cy="5.5" r="3.600"/><circle cx="5" cy="18.5" r="3.600"/><circle cx="19" cy="18.5" r="3.600"/><path d="M7.500 8l9 8M16.500 8l-9 8"/></g><rect x="9.300" y="7.500" width="5.400" height="9" rx="1.200" fill="currentColor" stroke="none"/></svg>';

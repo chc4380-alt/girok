@@ -138,4 +138,4 @@ button.li:hover{background:#fff;color:#000}button.li:hover .m,button.li:hover .d
 #qpic img{height:120px;max-width:60%;object-fit:contain;background:#000}.qf{position:relative;display:inline-grid;place-items:center;cursor:pointer}.qf input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}.qf:focus-within{outline:2px solid #fff;outline-offset:2px}
 
 .qo{display:flex;align-items:center;justify-content:space-between;gap:16px;background:var(--card,#141416);border-left:4px solid #55555c;padding:18px 20px;margin-bottom:28px}.qo.on{border-color:#ef3b2d}.qo h2{margin:0 0 4px}.qo .b{flex:none}
-.drc[hidden]{display:none}
+.f[hidden],.drc[hidden]{display:none}
